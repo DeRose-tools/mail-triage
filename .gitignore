@@ -1,0 +1,7 @@
+data/
+profiles/*
+!profiles/TEMPLATE.md
+.DS_Store
+__pycache__/
+_to_delete/
+configuration.md
