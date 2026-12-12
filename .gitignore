@@ -5,3 +5,4 @@ profiles/*
 __pycache__/
 _to_delete/
 configuration.md
+configuration.json

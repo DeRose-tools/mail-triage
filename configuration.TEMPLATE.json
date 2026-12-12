@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "language": "Italian",
+  "time_zone": "Europe/Berlin",
+  "accounts": [
+    {
+      "name": "<exact Mail account name>",
+      "email_addresses": [],
+      "mailboxes": null,
+      "context_mailboxes": null,
+      "folder_roles": {}
+    }
+  ],
+  "initial_days": 30,
+  "overlap_hours": 48,
+  "page_size": 50,
+  "max_pages": 100,
+  "scan_limit": 20000,
+  "thread_limit": 100,
+  "body_limit": 12000,
+  "profile": null,
+  "dashboard_format": "v2"
+}

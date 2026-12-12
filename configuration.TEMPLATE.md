@@ -1,29 +1,30 @@
 # Configuration — <name>
 
-Filled in during setup (see "First-time setup" in CLAUDE.md). Personal: this file is not committed to git.
+Personal settings, excluded from Git. New installations should prefer `configuration.TEMPLATE.json` for explicit folder scope and limits. This Markdown form remains supported for migration.
 
 ## Language
-- Preferred language: <language>
-- Used for: summaries, suggested actions, dashboard text, notes to the user.
-- Emails in another language: translate the key points into the preferred language and start the summary with "[from <Language>]". Translate the whole email on request.
-- Reply drafts: in the sender's language, with a translation in the preferred language shown below the draft.
+- Preferred language: Italian
+- Time zone: Europe/Berlin
+- Summaries, notes and actions use this language; drafts use the correspondent's language unless requested otherwise.
 
-## Mailboxes
-Use the names exactly as `mail_read mailboxes <account>` lists them (they can be localized).
+## Mail accounts
+
+Copy exact account names from Apple Bridges. During legacy import, each selected account is searched throughout eligible folders, **including Sent and Archive**. Drafts, Junk and Trash are excluded by conventional folder names; use JSON `folder_roles` for unusual folder names. “Messages per run” is retained for old-file compatibility and no longer truncates discovery.
 
 | Account | Mailbox | Read | Messages per run |
 |---|---|---|---|
-| <account> | <mailbox> | yes | 30 |
+| <account> | <inbox folder> | yes | paginated |
 
 ## Schedule
-- Runs: <days> at about <time> (<time zone>)
-- Needs: the Mac awake and Claude desktop open
-- Already stored emails are skipped
+- Optional requested schedule:
+- Host/client that runs the LLM workflow:
+- The Mac must be awake and the configured client/bridge available.
+- This file does not create a scheduled task.
 
 ## Dashboard
-- Artifact: <link>
-- Each run uploads a new version of its data file; the page itself is not rewritten.
+- Artifact/reference:
+- Legacy array format is used for imported Markdown settings.
+- Prepare a snapshot, upload with the host tools, then acknowledge its actual outcome. The dashboard page is not rewritten automatically.
 
-## Safety
-- Mail is read only: no sending, deleting or moving. Drafts open in Mail and the user sends them.
-- The mailbox owner agreed, and institutional data-protection rules allow it: <yes/no, who confirmed>
+## Replies
+- Create native reply drafts only when requested. The user reviews and sends through Mail.
