@@ -111,3 +111,11 @@ python3 -m unittest discover -s tests -v
 ```
 
 Tests use isolated databases and a fake bridge; they do not send mail or modify Mail, Calendar or Reminders.
+
+## License
+
+Mail Triage software and documentation are licensed under [Apache License 2.0](LICENSE).
+See [NOTICE](NOTICE) for attribution and separately licensed components bundled in
+the macOS app. The license does not publish or grant access to users’ email data.
+For the installer's architecture, local files and current limits, see
+[how the installer works](docs/installer.md).

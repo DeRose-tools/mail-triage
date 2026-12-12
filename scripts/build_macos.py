@@ -43,7 +43,7 @@ def main(argv=None):
             if len(arches)>1: run(['lipo','-create',*[tmp/(base+'-'+a) for a in arches],'-output',target])
             else: shutil.copy2(tmp/(base+'-'+arches[0]),target)
         plist = {'CFBundleIdentifier':'org.mailtriage.desktop','CFBundleName':'Mail Triage','CFBundleDisplayName':'Mail Triage',
-                 'CFBundleExecutable':'MailTriage','CFBundlePackageType':'APPL','CFBundleShortVersionString':'2.1.0','CFBundleVersion':'210',
+                 'CFBundleExecutable':'MailTriage','CFBundlePackageType':'APPL','CFBundleShortVersionString':'2.1.0','CFBundleVersion':'211',
                  'LSMinimumSystemVersion':'14.0','LSUIElement':True,'NSAppleEventsUsageDescription':'Mail Triage reads your selected Mail accounts to build conversation context. It never sends mail automatically.'}
         (contents/'Info.plist').write_bytes(plistlib.dumps(plist))
         run([sys.executable,'-m','PyInstaller','--noconfirm','--clean','--onedir','--name','mail-triage-engine',
@@ -51,6 +51,9 @@ def main(argv=None):
              '--paths',ROOT,'--add-data',str(ROOT/'mail_triage/schema.sql')+':mail_triage',
              '--add-data',str(ROOT/'assets/setup.html')+':assets',ROOT/'triage_entry.py'], env={**os.environ,'PYINSTALLER_CONFIG_DIR':str(tmp/'pyinstaller-cache')})
         shutil.copytree(tmp/'dist/mail-triage-engine',resources/'engine')
+        for original, destination in [('LICENSE','MAIL-TRIAGE-LICENSE.txt'),('NOTICE','MAIL-TRIAGE-NOTICE.txt')]:
+            if not (ROOT/original).is_file(): raise RuntimeError('Mail Triage '+original+' is required for distribution.')
+            shutil.copy2(ROOT/original,resources/destination)
         license_file = Path(sys.base_prefix)/('lib/python%d.%d/LICENSE.txt' % sys.version_info[:2])
         if license_file.is_file(): shutil.copy2(license_file,resources/'PYTHON-LICENSE.txt')
         bridge_license = source.parent/'LICENSE'

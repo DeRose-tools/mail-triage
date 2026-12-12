@@ -1,0 +1,78 @@
+# How the macOS installer works
+
+Mail Triage.app is a standard macOS app bundle distributed in a ZIP. It is not a
+system .pkg installer and does not embed an LLM. A small native Swift/Cocoa
+launcher starts the included engine in setup mode and opens a local browser UI.
+
+## Components
+
+- `macos/Launcher.swift`: native app entry point; starts the setup engine and shows
+  a macOS error dialog if startup fails. LSUIElement keeps it an accessory app.
+- `triage_entry.py`: engine entry point with setup, MCP and CLI modes.
+- Python code/runtime: bundled with PyInstaller so the recipient does not need
+  Python, pip, Xcode or Git. Freezing packages the Python interpreter; it does not
+  turn the whole Python application into native Swift.
+- `assets/setup.html`: HTML/CSS/JavaScript wizard served locally. No CDN or online
+  service is needed to display the setup interface.
+- Native `mail-bridge`: compiled from Apple Bridges. It talks to Mail using Apple
+  events, under macOS automation permissions. It needs Mail accounts already set up.
+- SQLite archive: persistent per-user thread metadata, model memory and job queue.
+
+## Setup sequence
+
+1. The launcher starts `mail-triage-engine setup`.
+2. The engine listens on 127.0.0.1 with a random port and random setup token, then
+   opens that URL in the default browser. It is not a public web server.
+3. Find my mail accounts reads account/folder metadata only, including configured
+   email addresses. macOS can prompt for permission to control Mail.
+4. The user selects accounts, client(s), language, timezone and concurrency. The
+   wizard can map an unusual Sent folder name explicitly.
+5. Create my workspace copies the app to `~/Applications/Mail Triage.app` and writes
+   a private project under `~/Library/Application Support/MailTriage/Workspace`.
+6. The user signs in to Claude Code/Codex, chooses the LOCAL project and approves
+   project trust/MCP once. Some client versions require manual folder selection.
+7. Finish setup stops the local wizard server. Closing the browser alone is not
+   the same action; the server also has a one-hour lifetime limit.
+
+## Installed files
+
+The app bundle contains executables, Python runtime, HTML resources and license
+notices. The personal workspace contains AGENTS.md/CLAUDE.md, START-HERE.md,
+configuration.json, a profile, .mcp.json for Claude Code, .codex/config.toml and
+worker definitions for both clients. Database and snapshots live under data/.
+The app does not edit the user's global client settings or copy developer accounts,
+credentials, profiles or email databases. No administrator installation is needed
+for these user-owned locations; macOS/organization policy can still require approval.
+
+## Normal use
+
+After setup, work in Claude Code or Codex. The client starts the same engine in MCP
+mode using the generated project configuration. The model runs in that client;
+Mail Triage handles local tools, thread memory, exclusive job claims and retries.
+The setup browser page does not need to stay open. The installed app must remain
+at its configured path because the project points to the engine inside its bundle.
+
+The app has no separate cloud service or bundled model/API credentials. Text fetched
+for analysis is passed to the chosen client; a remote LLM can process it remotely.
+Local storage therefore does not imply that model processing happens offline.
+
+## Build and verification
+
+`scripts/build_macos.py` compiles the Swift launcher/Mail bridge for the requested
+architecture, combines Intel/Apple Silicon slices for universal2, freezes selected
+Python modules/resources with PyInstaller, generates Info.plist and includes license
+notices. It signs/verifies the bundle and produces a ZIP plus SHA-256 checksum.
+The current build targets macOS 14+ and includes both architectures; native execution
+has been tested on Apple Silicon, not on an Intel Mac or every supported OS version.
+
+This preview is ad-hoc signed, not Developer-ID notarized. macOS may require Privacy
+& Security → Open Anyway after review. Do not disable Gatekeeper. The checksum
+checks file integrity; it is not notarization or a security audit. No automatic
+updater, background LaunchAgent, schedule or automatic sending is installed.
+
+Setup updates preserve personal profile/data, back up generated settings and refuse
+to overwrite manually edited managed instructions. Removing the app does not remove
+the private workspace/archive; back up or remove those separately as appropriate.
+
+Apache-2.0 covers Mail Triage code/documentation. Bundled Apple Bridges, Python and
+PyInstaller retain their own licenses/notices. See LICENSE and NOTICE.

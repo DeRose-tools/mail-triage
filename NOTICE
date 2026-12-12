@@ -1,0 +1,20 @@
+Mail Triage
+Copyright 2026 mail-triage contributors
+
+Mail Triage software and documentation are licensed under the Apache License,
+Version 2.0. See LICENSE. Users' email content, private profiles, account settings
+and local archives are not part of this source distribution.
+
+The macOS distribution also includes separately licensed components:
+
+- Apple Bridges / mail-bridge
+  Copyright (c) 2026 Tobias Stöger (tstoegi)
+  MIT License. See APPLE-BRIDGES-LICENSE.txt in the app resources.
+  Upstream: https://github.com/more-io/claude-apple-bridges
+
+- Python runtime and standard library
+  See PYTHON-LICENSE.txt in the app resources for Python and bundled notices.
+
+- PyInstaller bootloader
+  See PYINSTALLER-LICENSE.txt in the app resources, including its bootloader
+  exception. Packaging Mail Triage does not change those components' licenses.
