@@ -121,6 +121,18 @@ def project_files(workspace, command, arguments, bridge, clients, workers=3):
         q = lambda value: json.dumps(value, ensure_ascii=False)
         files['.codex/config.toml'] = ('[agents]\nmax_concurrent_threads_per_session = %d\n\n[mcp_servers.mail_triage]\ncommand = %s\nargs = %s\nstartup_timeout_sec = 20\ntool_timeout_sec = 180\n\n[mcp_servers.mail_triage.env]\n' % (workers+1, q(server['command']), q(server['args']))) + ''.join('%s = %s\n' % (k,q(v)) for k,v in server['env'].items())
         files['.codex/agents/mail_thread_worker.toml'] = 'name = "mail_thread_worker"\ndescription = "Analyze one leased email conversation and save its memory."\ndeveloper_instructions = '+q(WORKER)+'\n'
+    # One portable skill source; discovery locations differ between clients.
+    root = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parents[1]))
+    skill_root = root/'skills/mail-triage'
+    for client, destination in [('claude-code', '.claude/skills/mail-triage'),
+                                ('codex', '.agents/skills/mail-triage')]:
+        if client in clients:
+            for name in ('SKILL.md', 'agents/openai.yaml'):
+                files[destination+'/'+name] = (skill_root/name).read_text(encoding='utf-8')
+    files['START-HERE.md'] += ('\n## Installed skill\n\n'
+        'In Claude Code: `/mail-triage`. In Codex: `$mail-triage`.\n'
+        'You can also ask to review your email in natural language.\n'
+        'The skill uses this project MCP connection and archive; it needs a local session.\n')
     return files
 
 

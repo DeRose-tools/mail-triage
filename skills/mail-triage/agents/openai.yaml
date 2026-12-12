@@ -1,0 +1,4 @@
+interface:
+  display_name: "Mail Triage"
+  short_description: "Review Apple Mail threads and prepare contextual replies"
+  default_prompt: "Use $mail-triage to review my email, preserve thread context, and report urgent items and missing information."

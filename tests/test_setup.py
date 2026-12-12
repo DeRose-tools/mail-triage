@@ -85,3 +85,36 @@ class SetupTests(unittest.TestCase):
         value=json.loads(manifest.read_text());value['managed_hashes']['../../outside']='malicious';manifest.write_text(json.dumps(value))
         with self.assertRaises(TriageError):self.configure()
         self.assertFalse((workspace.parent.parent/'outside').exists())
+
+    def test_skill_upgrade_from_workspace_without_skills(self):
+        workspace=Path(self.configure()['workspace'])
+        manifest=workspace/'setup-state.json';state=json.loads(manifest.read_text())
+        for name in list(state['managed_hashes']):
+            if '/skills/' in name:
+                (workspace/name).unlink();del state['managed_hashes'][name]
+        manifest.write_text(json.dumps(state))
+        self.configure()
+        source=Path(__file__).resolve().parents[1]/'skills/mail-triage'
+        for directory in ('.claude/skills/mail-triage','.agents/skills/mail-triage'):
+            for name in ('SKILL.md','agents/openai.yaml'):
+                self.assertEqual((workspace/directory/name).read_text(),(source/name).read_text())
+        self.assertIn('$mail-triage',(workspace/'START-HERE.md').read_text())
+        self.assertFalse((self.home/'.agents/skills/mail-triage').exists())
+        self.assertFalse((self.home/'.claude/skills/mail-triage').exists())
+
+    def test_modified_skill_is_preserved_and_update_refused(self):
+        workspace=Path(self.configure()['workspace'])
+        skill=workspace/'.agents/skills/mail-triage/SKILL.md'
+        skill.write_text('Personal skill changes')
+        with self.assertRaises(TriageError) as error:self.configure()
+        self.assertEqual(error.exception.code,'PROJECT_CONFLICT')
+        self.assertEqual(skill.read_text(),'Personal skill changes')
+
+    def test_client_switch_removes_only_managed_skill_files(self):
+        workspace=Path(self.configure()['workspace'])
+        personal=workspace/'.claude/skills/personal/SKILL.md'
+        personal.parent.mkdir(parents=True);personal.write_text('User skill')
+        configure(self.home,INVENTORY,['a'],['codex'],'English','Europe/Berlin','engine',['mcp'],'bridge')
+        self.assertFalse((workspace/'.claude/skills/mail-triage/SKILL.md').exists())
+        self.assertTrue((workspace/'.agents/skills/mail-triage/SKILL.md').exists())
+        self.assertEqual(personal.read_text(),'User skill')

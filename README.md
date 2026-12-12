@@ -1,4 +1,4 @@
-# mail-triage 2.1
+# mail-triage 2.2
 
 Local email triage and persistent conversation memory for **any LLM**: Claude, GPT or a local model. Apple Bridges reads Mail; the connected model interprets messages and writes an attributed analysis. This project has no embedded model, vendor SDK or API key.
 
@@ -8,7 +8,7 @@ Download the macOS Universal preview installer from [GitHub Releases](https://gi
 
 The new macOS setup app bundles Python and Mail Bridge. Select accounts, language
 and Claude Code/Codex; it creates a private local project with MCP configuration,
-shared orchestrator instructions and one custom worker role per client. No global
+shared orchestrator instructions, the Mail Triage skill and one custom worker role per client. No global
 client configuration is changed. Login, project trust and macOS permission prompts
 remain manual. In Claude Desktop use the Code tab with a local folder; ChatGPT web
 Project upload is not a connection to this local server.
@@ -21,6 +21,26 @@ for installation, recovery, scope boundaries and building a standalone app.
 
 Source setup: `python3 triage_entry.py setup` (requires Python and the bridge).
 The standalone app requires neither Python nor developer tools on the recipient Mac.
+
+## Included skill
+
+Setup installs the same portable [Mail Triage skill](skills/mail-triage/SKILL.md)
+into the personal workspace: `.claude/skills/mail-triage/` for Claude Code and
+`.agents/skills/mail-triage/` for Codex. Invoke `/mail-triage` in Claude Code or
+`$mail-triage` in Codex, or ask naturally to review your mail. Reopen/reload the
+local project if the client has not discovered a newly installed skill.
+
+The skill explains review, thread context, saved memory and requested reply drafts.
+Custom worker definitions still handle individual leased conversations. Both clients
+share the archive and inherit their current model. No global skills are installed.
+Existing app users can rerun the new setup with the same accounts/client choices;
+personal data/profile are preserved and edited managed files require reconciliation.
+
+Releases also include `Mail-Triage-Skill-2.2.0.zip` for manual installation. Extract
+its `mail-triage` folder into one of the project skill directories above. Manual
+skill installation assumes the Mail Triage MCP connection and workspace instructions
+already exist; use the app for complete setup. The skill is for local Claude Code
+and Codex sessions, including their desktop apps, rather than a web Project upload.
 
 ## What changed
 

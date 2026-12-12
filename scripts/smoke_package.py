@@ -31,6 +31,9 @@ def main():
             assert post('/api/inventory',{})['accounts'][0]['id']=='demo'
             result=post('/api/install',{'selected_ids':['demo'],'clients':['claude-code','codex'],'language':'English','time_zone':'Europe/Berlin'})
             workspace=Path(result['workspace']);assert (workspace/'.mcp.json').is_file();assert (workspace/'.codex/agents/mail_thread_worker.toml').is_file()
+            for directory in ('.claude/skills/mail-triage', '.agents/skills/mail-triage'):
+                assert 'name: mail-triage' in (workspace/directory/'SKILL.md').read_text()
+                assert (workspace/directory/'agents/openai.yaml').is_file()
             state=json.loads((workspace/'setup-state.json').read_text());installed=Path(state['command']);assert installed.is_file() and str(installed).startswith(str(home))
             post('/api/quit',{});assert setup.wait(timeout=10)==0
             processes=[]
@@ -50,7 +53,7 @@ def main():
                     r=rpc(p,'tools/call',{'name':name,'arguments':values})
                     assert 'result' in r,r
                     value=r['result']['structuredContent'];assert value.get('ok',True),value;return value
-                root=client();assert rpc(root,'initialize',{'protocolVersion':'2025-11-25'})['result']['serverInfo']['version']=='2.1.0'
+                root=client();assert rpc(root,'initialize',{'protocolVersion':'2025-11-25'})['result']['serverInfo']['version']=='2.2.0'
                 root_tools=rpc(root,'tools/list',{})['result']['tools'];assert len(root_tools)==27
                 metadata={'id':'demo-source','account_id':'demo','account':'Demo University','mailbox':'INBOX','message_id':'demo@example.test','sender':'Sender <sender@example.test>','subject':'Demo thread','date_received':'2026-01-01T10:00:00Z','date_sent':'2026-01-01T10:00:00Z'}
                 ingested=tool(root,'triage_ingest',{'messages':[metadata],'own_addresses':['me@example.test']})
@@ -70,7 +73,7 @@ def main():
             finally:
                 for p in processes:
                     if p.poll() is None:p.stdin.close();p.wait(timeout=10)
-            print(json.dumps({'ok':True,'frozen_setup':True,'private_install_copy':True,'client_projects':['claude-code','codex'],'root_tools':27,'worker_tools':4,'leased_analysis_saved':True,'review_flag_preserved':True,'real_mail_access':False}))
+            print(json.dumps({'ok':True,'frozen_setup':True,'private_install_copy':True,'client_projects':['claude-code','codex'],'project_skills_installed':True,'root_tools':27,'worker_tools':4,'leased_analysis_saved':True,'review_flag_preserved':True,'real_mail_access':False}))
         finally:
             if setup.poll() is None:setup.terminate();setup.wait(timeout=10)
 

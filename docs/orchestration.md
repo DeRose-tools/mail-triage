@@ -42,6 +42,11 @@ all participating clients must use the same archive/configuration.
 
 ## Instructions versus enforcement
 
+The portable `skills/mail-triage/SKILL.md` is installed in project-local
+`.claude/skills/mail-triage/` and `.agents/skills/mail-triage/` discovery locations
+for selected clients. It routes review and requested replies through the existing
+MCP protocol; it neither starts a model nor replaces worker roles.
+
 The generated AGENTS.md is the shared orchestrator policy; CLAUDE.md points to it.
 The generated .claude/agents/mail_thread_worker.md restricts the Claude worker to
 four queue tools. .codex/agents/mail_thread_worker.toml defines the same role and
@@ -75,7 +80,7 @@ Python, Xcode, Git and manual JSON/TOML editing are unnecessary for this app bui
    the ordinary Claude chat tab is not the same project runtime. The launcher uses
    --desktop only when the installed CLI advertises it, otherwise folder selection
    in the app is manual. Codex uses `codex app <workspace>` when available.
-6. Paste the supplied start request. Agents run only when the user requests triage.
+6. Invoke `/mail-triage` in Claude Code or `$mail-triage` in Codex, or paste the supplied start request. Agents run only when the user requests triage.
 
 Setup uses a loopback-only random port and one-time session token, requires the
 same Origin/Host for POSTs and serves no third-party assets. Finish closes its
@@ -119,3 +124,7 @@ References for the client adapters:
 - https://learn.chatgpt.com/docs/extend/mcp?surface=cli
 - https://code.claude.com/docs/en/sub-agents
 - https://code.claude.com/docs/en/desktop
+
+Skill discovery references:
+- https://learn.chatgpt.com/docs/build-skills
+- https://code.claude.com/docs/en/skills

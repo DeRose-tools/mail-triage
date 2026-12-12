@@ -39,7 +39,10 @@ launcher starts the included engine in setup mode and opens a local browser UI.
 The app bundle contains executables, Python runtime, HTML resources and license
 notices. The personal workspace contains AGENTS.md/CLAUDE.md, START-HERE.md,
 configuration.json, a profile, .mcp.json for Claude Code, .codex/config.toml and
-worker definitions for both clients. Database and snapshots live under data/.
+worker definitions for both clients. It also installs the portable Mail Triage skill
+under `.claude/skills/mail-triage/` and/or `.agents/skills/mail-triage/` for the
+selected clients, including Codex display metadata. Invoke `/mail-triage` in Claude
+Code or `$mail-triage` in Codex; natural language can also trigger it. Database and snapshots live under data/.
 The app does not edit the user's global client settings or copy developer accounts,
 credentials, profiles or email databases. No administrator installation is needed
 for these user-owned locations; macOS/organization policy can still require approval.
@@ -60,7 +63,7 @@ Local storage therefore does not imply that model processing happens offline.
 
 `scripts/build_macos.py` compiles the Swift launcher/Mail bridge for the requested
 architecture, combines Intel/Apple Silicon slices for universal2, freezes selected
-Python modules/resources with PyInstaller, generates Info.plist and includes license
+Python modules/resources and the canonical `skills/mail-triage/` folder with PyInstaller, generates Info.plist and includes license
 notices. It signs/verifies the bundle and produces a ZIP plus SHA-256 checksum.
 The current build targets macOS 14+ and includes both architectures; native execution
 has been tested on Apple Silicon, not on an Intel Mac or every supported OS version.
