@@ -11,15 +11,19 @@ from .publishing import acknowledge, export_data, prepare
 from .queries import context, list_threads
 from .service import Service
 from .storage import Archive
+from .orchestration import WorkQueue
+from .locking import mail_lock
 
 
 class Application:
-    def __init__(self, root=None, db_path=None, config_path=None, bridge=None):
+    def __init__(self, root=None, db_path=None, config_path=None, bridge=None, worker_mode=False):
         self.root = Path(root or Path(__file__).resolve().parents[1])
         self.config_path = Path(config_path or os.environ.get("MAIL_TRIAGE_CONFIG") or self.root / "configuration.json")
         self.config = load_config(self.config_path, allow_empty=True)
         self.db = Archive(db_path or os.environ.get("MAIL_TRIAGE_DB") or self.root / "data/mail.db", self.config["time_zone"])
         self.bridge = bridge or MailBridge()
+        self.worker_mode = worker_mode
+        self._mail_locked = False
 
     def close(self):
         self.db.close()
@@ -27,12 +31,67 @@ class Application:
     def call(self, operation, args=None):
         args = args or {}
         require(isinstance(args, dict), "Arguments must be an object.")
+        if self.worker_mode:
+            require(operation in ('work-context','work-heartbeat','work-complete','work-fail'), 'Worker connection only supports assigned jobs.', 'WORKER_SCOPE')
+        if operation in ('sync','refresh-thread','reply-draft','open-draft') or (operation == 'work-context' and args.get('refresh', True)):
+            if not self._mail_locked:
+                with mail_lock(self.db.path):
+                    self._mail_locked = True
+                    try: return self.call(operation, args)
+                    finally: self._mail_locked = False
+
         # Reload settings/profile on every request; one server can host any model/client.
         self.config = load_config(self.config_path, allow_empty=operation not in ("doctor", "sync", "refresh-thread", "reply-draft", "ingest"))
         self.db.time_zone = self.config["time_zone"]
         service = Service(self.db, self.bridge, self.config)
         version = service.rules_version
         db = self.db
+        if operation.startswith('work-'):
+            queue = WorkQueue(db, version, self.config['max_workers'])
+            if operation == 'work-prepare':
+                keys(args, {'run_id','batch_id','max_workers','include_backlog'}, {'run_id'})
+                if boolean(args.get('include_backlog', True), 'include_backlog'):
+                    require(db.conn.execute('SELECT 1 FROM runs WHERE id=?', (args['run_id'],)).fetchone(), 'Run not found.', 'NOT_FOUND')
+                    from .queries import latest_analysis
+                    with db.atomic():
+                        rows = db.conn.execute("SELECT DISTINCT m.thread_id,l.account_id,l.account FROM messages m JOIN locations l ON l.message_id=m.id WHERE l.active=1 AND l.account_id NOT LIKE 'legacy:%'").fetchall()
+                        for row in rows:
+                            allowed = any(row['account_id'] == a['id'] if a.get('id') else row['account'] == a['name'] for a in self.config['accounts'])
+                            memory = latest_analysis(db, row['thread_id'], version) if allowed else None
+                            if allowed and (memory is None or memory['stale']):
+                                db.conn.execute('INSERT OR IGNORE INTO run_threads(run_id,thread_id) VALUES(?,?)', (args['run_id'], row['thread_id']))
+                return queue.prepare(args['run_id'], args.get('batch_id'), args.get('max_workers'))
+            if operation == 'work-status':
+                keys(args, {'batch_id','offset','limit'}, {'batch_id'}); return queue.status(**args)
+            if operation == 'work-claim':
+                keys(args, {'batch_id','worker_id','claim_key','lease_seconds'}, {'batch_id','worker_id','claim_key'}); return queue.claim(**args)
+            if operation == 'work-heartbeat':
+                keys(args, {'job_id','lease_token','lease_seconds'}, {'job_id','lease_token'}); return queue.heartbeat(**args)
+            if operation == 'work-complete':
+                keys(args, {'job_id','lease_token','analysis'}, {'job_id','lease_token','analysis'}); return queue.complete(**args)
+            if operation == 'work-fail':
+                keys(args, {'job_id','lease_token','error','retryable'}, {'job_id','lease_token','error'}); return queue.fail(**args)
+            if operation == 'work-retry':
+                keys(args, {'job_id'}, {'job_id'}); return queue.retry(**args)
+            if operation == 'work-context':
+                keys(args, {'job_id','lease_token','refresh','message_offset','limit','history_limit','note_offset','note_limit','action_offset','action_limit'}, {'job_id','lease_token'})
+                with db.atomic(): job = queue.owned(args['job_id'], args['lease_token'])
+                if boolean(args.get('refresh', True), 'refresh'):
+                    result = service.refresh_thread(job['thread_id'])
+                else:
+                    options = {k:v for k,v in args.items() if k not in ('job_id','lease_token','refresh')}
+                    result = context(db, job['thread_id'], version, **options)
+                    result['profile'] = self.config.get('_profile_text', '')
+                with db.atomic():
+                    job = queue.owned(args['job_id'], args['lease_token'])
+                    db.conn.execute('UPDATE work_jobs SET revision=?,rules_version=?,updated_at=? WHERE id=?', (result['revision'],version,now(),job['id']))
+                result['assignment'] = {'job_id': job['id'], 'thread_id': job['thread_id'], 'analysis_key': 'job:%s:%s' % (job['id'],job['attempts']), 'lease_until': job['lease_until']}
+                return result
+            require(False, 'Unknown work operation.')
+        if operation == 'open-draft':
+            keys(args, {'draft_id'}, {'draft_id'})
+            text(args['draft_id'], 'draft_id', required=True, limit=200)
+            return self.bridge.call('draft-open', ['--draft-id', args['draft_id']], draft=True)
         if operation == "init":
             keys(args, set())
             return {"ok": True, "database": str(db.path), "migration": db.migration}

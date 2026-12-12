@@ -28,3 +28,7 @@ Use `triage_set_state`/`triage_set_action` for explicit user corrections; these 
 On an explicit request to prepare a reply, refresh the thread first, read sent and received messages plus current memory, then compose. Use `triage_reply_draft` with expected_revision and a unique client_key. It rechecks current conversation metadata before creating a native reply draft. A conflict requires rereading and revising the answer. Open/review a created draft through Apple Bridges; the user sends in Mail.
 
 Never use generic send commands or --force as a draft substitute. If draft creation has an uncertain outcome, inspect Mail before retrying with a new key: automatic replay is blocked to avoid duplicate drafts. Scheduled triage may write the local archive and snapshots; it never creates drafts, sends, moves or deletes mail, or creates external Calendar/Reminders entries.
+
+## Multi-agent runtime extension
+
+For user-requested mail triage, follow docs/orchestration.md. Use work-prepare/claim and delegate one leased thread per mail_thread_worker when supported; the same leased jobs can run sequentially otherwise. Keep bodies out of the parent context. These are runtime instructions, not authorization to spawn development agents while editing this repository.

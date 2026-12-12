@@ -1,6 +1,26 @@
-# mail-triage 2
+# mail-triage 2.1
 
 Local email triage and persistent conversation memory for **any LLM**: Claude, GPT or a local model. Apple Bridges reads Mail; the connected model interprets messages and writes an attributed analysis. This project has no embedded model, vendor SDK or API key.
+
+## Guided desktop setup and multi-agent workflow
+
+Download the macOS Universal preview installer from [GitHub Releases](https://github.com/DeRose-tools/mail-triage/releases). The ZIP includes the runtime and bridge; release assets include a checksum, quick-start guide and validation report. This build requires macOS 14+ and is ad-hoc signed, not notarized. Real-client login/project approval is completed on the recipient Mac.
+
+The new macOS setup app bundles Python and Mail Bridge. Select accounts, language
+and Claude Code/Codex; it creates a private local project with MCP configuration,
+shared orchestrator instructions and one custom worker role per client. No global
+client configuration is changed. Login, project trust and macOS permission prompts
+remain manual. In Claude Desktop use the Code tab with a local folder; ChatGPT web
+Project upload is not a connection to this local server.
+
+A durable SQLite queue assigns one conversation per temporary worker, with leases,
+heartbeats, global concurrency, revision checks and bounded retries. The connected
+client creates the agents; the server does not invoke an LLM. Default concurrency
+is three, with sequential fallback. See [desktop setup and orchestration](docs/orchestration.md)
+for installation, recovery, scope boundaries and building a standalone app.
+
+Source setup: `python3 triage_entry.py setup` (requires Python and the bridge).
+The standalone app requires neither Python nor developer tools on the recipient Mac.
 
 ## What changed
 
@@ -60,7 +80,7 @@ Run `python3 /absolute/path/mail-triage/triage_mcp.py` as a local stdio server. 
 }
 ```
 
-Use the actual Python executable and repository path; restart/reconnect your client after registering. Client configuration formats differ (for example TOML in Codex). Keep Apple Bridges connected to review/open managed drafts. The triage server exposes 18 tools with read-only annotations for archive reads and explicit operations for local writes. It does not configure clients or schedules automatically.
+Use the actual Python executable and repository path; restart/reconnect your client after registering. Client configuration formats differ (for example TOML in Codex). Keep Apple Bridges connected to review/open managed drafts. The triage server exposes 27 tools with read-only annotations for archive reads and explicit operations for local writes. It does not configure clients or schedules automatically.
 
 Read [AGENTS.md](AGENTS.md) for the provider-neutral runtime workflow and [docs/workflow.md](docs/workflow.md) for analysis payloads, limits and draft/publication recovery. `CLAUDE.md` is a compatibility entry point to that same workflow.
 

@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Build a self-contained macOS setup app; no mail/account data is packaged."""
+import argparse
+import hashlib
+import json
+import os
+import platform
+import plistlib
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def run(args, env=None):
+    subprocess.run([str(a) for a in args], check=True, env=env)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--bridge-source', required=True, help='Apple Bridges checkout containing mail-bridge.swift')
+    parser.add_argument('--output', required=True)
+    parser.add_argument('--arch', choices=['arm64','x86_64','universal2'], default=platform.machine())
+    parser.add_argument('--sign', default='-', help='Developer ID identity, or - for local ad-hoc signing')
+    args = parser.parse_args(argv)
+    source = Path(args.bridge_source).resolve()/'mail-bridge.swift'
+    if not source.is_file(): parser.error('mail-bridge.swift not found in bridge-source')
+    output = Path(args.output).resolve(); output.mkdir(parents=True, exist_ok=True)
+    app = output/'Mail Triage.app'
+    if app.exists(): parser.error('Output app already exists; choose an empty output directory.')
+    with tempfile.TemporaryDirectory(prefix='mail-triage-build-') as tmp:
+        tmp = Path(tmp); cache = tmp/'swift-cache'
+        arches = ['arm64','x86_64'] if args.arch == 'universal2' else [args.arch]
+        for arch in arches:
+            run(['swiftc','-O','-module-cache-path',cache,'-target',arch+'-apple-macosx14.0',source,'-o',tmp/('mail-bridge-'+arch)])
+            run(['swiftc','-O','-module-cache-path',cache,'-target',arch+'-apple-macosx14.0',ROOT/'macos/Launcher.swift','-o',tmp/('launcher-'+arch)])
+        contents = app/'Contents'; resources = contents/'Resources'
+        (resources/'bin').mkdir(parents=True); (contents/'MacOS').mkdir()
+        for base,target in [('mail-bridge',resources/'bin/mail-bridge'),('launcher',contents/'MacOS/MailTriage')]:
+            if len(arches)>1: run(['lipo','-create',*[tmp/(base+'-'+a) for a in arches],'-output',target])
+            else: shutil.copy2(tmp/(base+'-'+arches[0]),target)
+        plist = {'CFBundleIdentifier':'org.mailtriage.desktop','CFBundleName':'Mail Triage','CFBundleDisplayName':'Mail Triage',
+                 'CFBundleExecutable':'MailTriage','CFBundlePackageType':'APPL','CFBundleShortVersionString':'2.1.0','CFBundleVersion':'210',
+                 'LSMinimumSystemVersion':'14.0','LSUIElement':True,'NSAppleEventsUsageDescription':'Mail Triage reads your selected Mail accounts to build conversation context. It never sends mail automatically.'}
+        (contents/'Info.plist').write_bytes(plistlib.dumps(plist))
+        run([sys.executable,'-m','PyInstaller','--noconfirm','--clean','--onedir','--name','mail-triage-engine',
+             '--target-arch',args.arch,'--distpath',tmp/'dist','--workpath',tmp/'work','--specpath',tmp,
+             '--paths',ROOT,'--add-data',str(ROOT/'mail_triage/schema.sql')+':mail_triage',
+             '--add-data',str(ROOT/'assets/setup.html')+':assets',ROOT/'triage_entry.py'], env={**os.environ,'PYINSTALLER_CONFIG_DIR':str(tmp/'pyinstaller-cache')})
+        shutil.copytree(tmp/'dist/mail-triage-engine',resources/'engine')
+        license_file = Path(sys.base_prefix)/('lib/python%d.%d/LICENSE.txt' % sys.version_info[:2])
+        if license_file.is_file(): shutil.copy2(license_file,resources/'PYTHON-LICENSE.txt')
+        bridge_license = source.parent/'LICENSE'
+        if not bridge_license.is_file(): raise RuntimeError('Apple Bridges LICENSE is required for distribution.')
+        shutil.copy2(bridge_license,resources/'APPLE-BRIDGES-LICENSE.txt')
+        from importlib.metadata import distribution
+        pyinstaller = distribution('pyinstaller')
+        for item in pyinstaller.files or []:
+            if item.name == 'COPYING.txt':
+                shutil.copy2(pyinstaller.locate_file(item), resources/'PYINSTALLER-LICENSE.txt'); break
+        for name,path in [('mail-bridge',resources/'bin/mail-bridge'),('launcher',contents/'MacOS/MailTriage')]:
+            run(['codesign','--force','--sign',args.sign,'--identifier','org.mailtriage.'+name,path])
+        run(['codesign','--force','--deep','--sign',args.sign,app])
+        run(['codesign','--verify','--deep','--strict',app])
+    archive = output/('Mail-Triage-2.1.0-macOS-'+args.arch+'.zip')
+    run(['ditto','-c','-k','--sequesterRsrc','--keepParent',app,archive])
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    (output/'SHA256SUMS.txt').write_text(digest+'  '+archive.name+'\n')
+    (output/'READ-ME-FIRST.txt').write_text('MAIL TRIAGE 2.1\n\n1. Extract the ZIP and open Mail Triage.app.\n2. If macOS blocks this local, non-notarized build, review it and use System Settings > Privacy & Security > Open Anyway.\n3. Find your accounts, select Claude Code and/or Codex, then create the workspace.\n4. Open a LOCAL project in your signed-in client and approve project trust/MCP once.\n5. Use the start request shown by setup.\n\nThe app installs itself under ~/Applications and keeps private data in ~/Library/Application Support/MailTriage/Workspace.\nRuntime and Mail bridge are included; Python, Xcode and Git are not needed on the recipient Mac.\nThis build is '+args.arch+' for macOS 14+. It is '+('ad-hoc signed, not notarized. A trusted public release requires Developer ID signing and notarization.' if args.sign=='-' else 'signed; notarization must be performed separately before a public release.')+'\nNo email/configuration/database from the build machine is included.\nNo mail is analyzed until requested in your AI client. No automatic sending, deletion, scheduling or publication.\n')
+    print(json.dumps({'app':str(app),'archive':str(archive),'sha256':digest,'architecture':args.arch}))
+
+
+if __name__ == '__main__': main()

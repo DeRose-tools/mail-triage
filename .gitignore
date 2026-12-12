@@ -6,3 +6,8 @@ __pycache__/
 _to_delete/
 configuration.md
 configuration.json
+build/
+dist/
+.build-env/
+*.spec
+*.app/

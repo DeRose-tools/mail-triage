@@ -50,6 +50,8 @@ def parser():
     sub = commands.add_parser("snapshot"); sub.add_argument("--publication-id"); sub.add_argument("--legacy", action="store_true", default=None); sub.add_argument("--allow-partial", action="store_true", default=None); sub.add_argument("--request")
     sub = commands.add_parser("publication"); sub.add_argument("publication_id", nargs="?"); sub.add_argument("--content-hash"); sub.add_argument("--state", choices=("published", "failed")); sub.add_argument("--reference"); sub.add_argument("--error"); sub.add_argument("--request")
     sub = commands.add_parser("reply-draft"); sub.add_argument("thread_id", nargs="?"); sub.add_argument("--body"); sub.add_argument("--expected-revision", type=int); sub.add_argument("--reply-all", action="store_true", default=None); sub.add_argument("--client-key"); sub.add_argument("--request")
+    for name in ('work-prepare','work-status','work-claim','work-context','work-heartbeat','work-complete','work-fail','work-retry','open-draft'):
+        sub = commands.add_parser(name); sub.add_argument('--request', required=True)
     sub = commands.add_parser("config-import"); sub.add_argument("source"); sub.add_argument("output")
     return p
 

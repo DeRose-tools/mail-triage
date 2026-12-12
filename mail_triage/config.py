@@ -8,7 +8,7 @@ from .common import boolean, fingerprint, integer, keys, require, string_list, t
 DEFAULTS = {"version": 2, "language": "Italian", "time_zone": "Europe/Berlin", "accounts": [],
             "initial_days": 30, "overlap_hours": 48, "page_size": 50, "max_pages": 100,
             "scan_limit": 20000, "thread_limit": 100, "body_limit": 12000,
-            "profile": None, "dashboard_format": "v2"}
+            "profile": None, "dashboard_format": "v2", "max_workers": 3}
 
 
 def load_config(path, allow_empty=False):
@@ -80,7 +80,7 @@ def validate_config(data, allow_empty=False):
         for name, role in roles.items():
             text(name, "folder path", required=True, limit=4000)
             require(role in ("inbox", "sent", "archive", "drafts", "outbox", "trash", "junk", "other"), "Unknown folder role.")
-    for field, a, b in (("initial_days", 1, 36500), ("overlap_hours", 1, 8760), ("page_size", 1, 200), ("max_pages", 1, 10000), ("scan_limit", 1, 20000), ("thread_limit", 1, 2000), ("body_limit", 1, 60000)):
+    for field, a, b in (("max_workers", 1, 8), ("initial_days", 1, 36500), ("overlap_hours", 1, 8760), ("page_size", 1, 200), ("max_pages", 1, 10000), ("scan_limit", 1, 20000), ("thread_limit", 1, 2000), ("body_limit", 1, 60000)):
         integer(value[field], field, a, b)
     if value["profile"] is not None:
         text(value["profile"], "profile", required=True, limit=4000)

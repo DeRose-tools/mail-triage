@@ -19,5 +19,6 @@
   "thread_limit": 100,
   "body_limit": 12000,
   "profile": null,
-  "dashboard_format": "v2"
+  "dashboard_format": "v2",
+  "max_workers": 3
 }
