@@ -6,8 +6,8 @@ Local email triage and persistent conversation memory for **any LLM**: Claude, G
 
 Download the macOS Universal preview installer from [GitHub Releases](https://github.com/DeRose-tools/mail-triage/releases). The ZIP includes the runtime and bridge; release assets include a checksum, quick-start guide and validation report. This build requires macOS 14+ and is ad-hoc signed, not notarized. Real-client login/project approval is completed on the recipient Mac.
 
-The new macOS setup app bundles Python and Mail Bridge. Select accounts, language
-and Claude Code/Codex; it creates a private local project with MCP configuration,
+The new macOS setup app bundles Python and Mail Bridge. Select accounts, language,
+initial email history in days, and Claude Code/Codex; it creates a private local project with MCP configuration,
 shared orchestrator instructions, the Mail Triage skill and one custom worker role per client. No global
 client configuration is changed. Login, project trust and macOS permission prompts
 remain manual. In Claude Desktop use the Code tab with a local folder; ChatGPT web
@@ -36,7 +36,7 @@ share the archive and inherit their current model. No global skills are installe
 Existing app users can rerun the new setup with the same accounts/client choices;
 personal data/profile are preserved and edited managed files require reconciliation.
 
-Releases also include `Mail-Triage-Skill-2.2.0.zip` for manual installation. Extract
+Releases also include `Mail-Triage-Skill-2.2.1.zip` for manual installation. Extract
 its `mail-triage` folder into one of the project skill directories above. Manual
 skill installation assumes the Mail Triage MCP connection and workspace instructions
 already exist; use the app for complete setup. The skill is for local Claude Code
@@ -61,7 +61,7 @@ A conversation stores its summary, working notes, decisions, open questions and 
 
 ## Existing installations
 
-Your `configuration.md`, personal profile and database remain in place. If no `configuration.json` exists, the Markdown account table is imported in memory. All eligible folders of those selected accounts are searched, including Sent and Archive; Drafts, Trash and Junk are excluded by default. The former “messages per run” is replaced by pagination. Initial discovery covers 30 days; use `sync --since` to backfill older mail.
+Your `configuration.md`, personal profile and database remain in place. If no `configuration.json` exists, the Markdown account table is imported in memory. All eligible folders of those selected accounts are searched, including Sent and Archive; Drafts, Trash and Junk are excluded by default. The former “messages per run” is replaced by pagination. Initial discovery covers the `initial_days` chosen in setup (default 30; try 3 for a small first test). Later runs use incremental checkpoints. Changing this setting does not shrink an existing run, discard saved backlog or erase memory. Thread context can include older related messages. Use `sync --since` to backfill older mail.
 
 ```sh
 python3 triage.py init

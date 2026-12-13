@@ -25,7 +25,7 @@ launcher starts the included engine in setup mode and opens a local browser UI.
    opens that URL in the default browser. It is not a public web server.
 3. Find my mail accounts reads account/folder metadata only, including configured
    email addresses. macOS can prompt for permission to control Mail.
-4. The user selects accounts, client(s), language, timezone and concurrency. The
+4. The user selects accounts, client(s), language, timezone, initial email history in days and concurrency. The
    wizard can map an unusual Sent folder name explicitly.
 5. Create my workspace copies the app to `~/Applications/Mail Triage.app` and writes
    a private project under `~/Library/Application Support/MailTriage/Workspace`.
@@ -79,3 +79,14 @@ the private workspace/archive; back up or remove those separately as appropriate
 
 Apache-2.0 covers Mail Triage code/documentation. Bundled Apple Bridges, Python and
 PyInstaller retain their own licenses/notices. See LICENSE and NOTICE.
+
+## Initial history window
+
+Setup exposes **Initial email history (days)**, saved as `initial_days` (whole
+number 1–36500, default 30). For a smaller first test choose 3 days and one account.
+This controls first discovery for scopes without a checkpoint; subsequent reviews
+remain incremental. Thread refresh may retrieve older linked messages for context.
+Changing the setting does not remove existing archive/backlog or narrow an ongoing
+run. Stop ongoing client work before reconfiguring; a changed configuration requires
+a new run rather than resuming the old one. No checkpoint reset or email deletion
+is performed by setup.

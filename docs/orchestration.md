@@ -71,7 +71,7 @@ Python, Xcode, Git and manual JSON/TOML editing are unnecessary for this app bui
    Privacy & Security → Open Anyway after review. Do not disable Gatekeeper.
 2. Choose Find my mail accounts and approve macOS Mail automation if prompted.
    Only account/folder metadata is read during setup; no messages are analyzed.
-3. Select accounts, Claude Code/Codex, summary language, timezone and concurrency.
+3. Select accounts, Claude Code/Codex, summary language, timezone, initial email history in days and concurrency.
    Check unusual Sent folder names; the wizard can set an exact role override.
 4. Create the workspace. The packaged app installs under ~/Applications and the
    project/data live under ~/Library/Application Support/MailTriage/Workspace.
@@ -128,3 +128,14 @@ References for the client adapters:
 Skill discovery references:
 - https://learn.chatgpt.com/docs/build-skills
 - https://code.claude.com/docs/en/skills
+
+## Initial history window
+
+Setup exposes **Initial email history (days)**, saved as `initial_days` (whole
+number 1–36500, default 30). For a smaller first test choose 3 days and one account.
+This controls first discovery for scopes without a checkpoint; subsequent reviews
+remain incremental. Thread refresh may retrieve older linked messages for context.
+Changing the setting does not remove existing archive/backlog or narrow an ongoing
+run. Stop ongoing client work before reconfiguring; a changed configuration requires
+a new run rather than resuming the old one. No checkpoint reset or email deletion
+is performed by setup.

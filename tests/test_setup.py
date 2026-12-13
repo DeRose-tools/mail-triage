@@ -52,12 +52,14 @@ class SetupTests(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError):urllib.request.urlopen(url+'/',timeout=2)
         page=urllib.request.urlopen(url+'/?token='+wizard.token,timeout=2).read().decode()
         self.assertIn('Find my mail accounts',page);self.assertNotIn('__NONCE__',page)
-        payload=json.dumps({'selected_ids':['a'],'clients':['codex'],'language':'English','time_zone':'Europe/Berlin'}).encode()
+        payload=json.dumps({'selected_ids':['a'],'clients':['codex'],'language':'English','time_zone':'Europe/Berlin','initial_days':3}).encode()
         for headers in ({'Content-Type':'application/json'}, {'Content-Type':'application/json','X-Setup-Token':wizard.token,'Origin':'https://evil.example'}):
             with self.assertRaises(urllib.error.HTTPError):urllib.request.urlopen(urllib.request.Request(url+'/api/install',data=payload,headers=headers),timeout=2)
         headers={'Content-Type':'application/json','X-Setup-Token':wizard.token,'Origin':url}
         result=json.loads(urllib.request.urlopen(urllib.request.Request(url+'/api/install',data=payload,headers=headers),timeout=2).read())
         self.assertTrue(result['ok']);self.assertTrue(Path(result['workspace']).is_dir())
+        self.assertEqual(result['initial_days'],3)
+        self.assertEqual(json.loads((Path(result['workspace'])/'configuration.json').read_text())['initial_days'],3)
 
     def test_generated_paths_are_quoted_and_worker_inherits_model(self):
         files=project_files(self.home/'Folder "quoted"','/Applications/Some App/engine',['mcp'],'/path with spaces/mail-bridge',['codex','claude-code'])
@@ -118,3 +120,19 @@ class SetupTests(unittest.TestCase):
         self.assertFalse((workspace/'.claude/skills/mail-triage/SKILL.md').exists())
         self.assertTrue((workspace/'.agents/skills/mail-triage/SKILL.md').exists())
         self.assertEqual(personal.read_text(),'User skill')
+
+    def test_initial_days_persisted_with_compatible_default_and_update(self):
+        workspace=Path(self.configure()['workspace'])
+        self.assertEqual(json.loads((workspace/'configuration.json').read_text())['initial_days'],30)
+        self.configure(initial_days=3)
+        self.assertEqual(json.loads((workspace/'configuration.json').read_text())['initial_days'],3)
+        self.configure(initial_days=7)
+        self.assertEqual(json.loads((workspace/'configuration.json').read_text())['initial_days'],7)
+
+    def test_invalid_initial_days_do_not_change_existing_configuration(self):
+        workspace=Path(self.configure(initial_days=3)['workspace'])
+        original=(workspace/'configuration.json').read_bytes()
+        for value in (0,-1,36501,True,1.5,'7',None):
+            with self.subTest(value=value):
+                with self.assertRaises(TriageError):self.configure(initial_days=value)
+                self.assertEqual((workspace/'configuration.json').read_bytes(),original)

@@ -64,7 +64,7 @@ class Wizard:
 
     def install(self, args):
         require(self.inventory is not None, 'Read accounts first.')
-        require(isinstance(args, dict) and not set(args).difference({'selected_ids','clients','language','time_zone','workers','folder_overrides'}), 'Invalid setup fields.')
+        require(isinstance(args, dict) and not set(args).difference({'selected_ids','clients','language','time_zone','workers','folder_overrides','initial_days'}), 'Invalid setup fields.')
         app = bundled_app()
         if app:
             installed = install_app(app, self.home)
@@ -73,7 +73,7 @@ class Wizard:
         else:
             command = Path(sys.executable); arguments = [str(resource_root()/'triage_entry.py'),'mcp']; bridge = Path(self.bridge.binary)
         self.result = configure(self.home, self.inventory, args.get('selected_ids'), args.get('clients'), args.get('language'), args.get('time_zone'), command, arguments, bridge,
-                                args.get('workers',3), args.get('folder_overrides'))
+                                args.get('workers',3), args.get('folder_overrides'), initial_days=args.get('initial_days',30))
         return self.result
 
 

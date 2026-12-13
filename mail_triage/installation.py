@@ -136,7 +136,7 @@ def project_files(workspace, command, arguments, bridge, clients, workers=3):
     return files
 
 
-def configure(home, inventory, selected_ids, clients, language, time_zone, command, arguments, bridge, workers=3, folder_overrides=None):
+def configure(home, inventory, selected_ids, clients, language, time_zone, command, arguments, bridge, workers=3, folder_overrides=None, initial_days=30):
     require(isinstance(selected_ids, list) and selected_ids and all(isinstance(s,str) for s in selected_ids), 'Select at least one account.')
     require(isinstance(clients, list) and clients and set(clients).issubset({'claude-code','codex'}), 'Choose Claude Code and/or Codex.')
     require(type(workers) is int and 1 <= workers <= 8, 'Choose 1–8 workers.')
@@ -152,7 +152,7 @@ def configure(home, inventory, selected_ids, clients, language, time_zone, comma
         require(isinstance(roles, dict) and set(roles).issubset(paths) and all(v in ('sent','inbox','archive','drafts','trash','junk','outbox','other') for v in roles.values()), 'Invalid folder role selection.')
         accounts.append({'id':aid,'name':source['name'],'email_addresses':source.get('email_addresses',[]), 'mailboxes':None,'context_mailboxes':None,'folder_roles':roles})
     workspace = Path(home)/'Library/Application Support/MailTriage/Workspace'
-    config = validate_config({**DEFAULTS, 'accounts':accounts,'language':language,'time_zone':time_zone,'max_workers':workers,'profile':'profiles/personal.md'})
+    config = validate_config({**DEFAULTS, 'accounts':accounts,'language':language,'time_zone':time_zone,'max_workers':workers,'initial_days':initial_days,'profile':'profiles/personal.md'})
     files = project_files(workspace, command, arguments, bridge, clients, workers)
     files['configuration.json'] = json.dumps(config, ensure_ascii=False, indent=2)+'\n'
     manifest_path = workspace/'setup-state.json'
@@ -193,7 +193,7 @@ def configure(home, inventory, selected_ids, clients, language, time_zone, comma
                 if target.exists(): target.unlink()
             else: private_write(target, old)
         raise
-    return {'ok':True,'workspace':str(workspace),'configuration':str(workspace/'configuration.json'),'clients':clients,
+    return {'ok':True,'workspace':str(workspace),'configuration':str(workspace/'configuration.json'),'clients':clients,'initial_days':config['initial_days'],
             'next_steps':['Open this folder as a LOCAL project in your client.','Sign in and approve project trust/MCP when prompted.','Ask: '+START_PROMPT], 'prompt':START_PROMPT}
 
 

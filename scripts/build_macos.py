@@ -44,7 +44,7 @@ def main(argv=None):
             if len(arches)>1: run(['lipo','-create',*[tmp/(base+'-'+a) for a in arches],'-output',target])
             else: shutil.copy2(tmp/(base+'-'+arches[0]),target)
         plist = {'CFBundleIdentifier':'org.mailtriage.desktop','CFBundleName':'Mail Triage','CFBundleDisplayName':'Mail Triage',
-                 'CFBundleExecutable':'MailTriage','CFBundlePackageType':'APPL','CFBundleShortVersionString':'2.2.0','CFBundleVersion':'220',
+                 'CFBundleExecutable':'MailTriage','CFBundlePackageType':'APPL','CFBundleShortVersionString':'2.2.1','CFBundleVersion':'221',
                  'LSMinimumSystemVersion':'14.0','LSUIElement':True,'NSAppleEventsUsageDescription':'Mail Triage reads your selected Mail accounts to build conversation context. It never sends mail automatically.'}
         (contents/'Info.plist').write_bytes(plistlib.dumps(plist))
         run([sys.executable,'-m','PyInstaller','--noconfirm','--clean','--onedir','--name','mail-triage-engine',
@@ -70,10 +70,10 @@ def main(argv=None):
             run(['codesign','--force','--sign',args.sign,'--identifier','org.mailtriage.'+name,path])
         run(['codesign','--force','--deep','--sign',args.sign,app])
         run(['codesign','--verify','--deep','--strict',app])
-    archive = output/('Mail-Triage-2.2.0-macOS-'+args.arch+'.zip')
+    archive = output/('Mail-Triage-2.2.1-macOS-'+args.arch+'.zip')
     run(['ditto','-c','-k','--sequesterRsrc','--keepParent',app,archive])
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-    skill_archive = output/'Mail-Triage-Skill-2.2.0.zip'
+    skill_archive = output/'Mail-Triage-Skill-2.2.1.zip'
     with zipfile.ZipFile(skill_archive, 'w', compression=zipfile.ZIP_DEFLATED) as package:
         for name in ('SKILL.md', 'agents/openai.yaml'):
             package.write(ROOT/'skills/mail-triage'/name, 'mail-triage/'+name)

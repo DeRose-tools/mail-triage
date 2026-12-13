@@ -107,6 +107,23 @@ class TriageTests(unittest.TestCase):
                  'priority': 'important', 'category': 'Projects', 'priority_reason': 'Explicit pending confirmation', 'context_complete': True, 'needs_review': False, 'intent': 'reply_sent', 'status': 'waiting'}
         value.update(changes); return value
 
+    def test_configured_initial_days_filters_discovery_and_preserves_checkpoints(self):
+        config=json.loads(self.config_path.read_text());config['initial_days']=3
+        self.config_path.write_text(json.dumps(config))
+        recent=now();old=(parse_time(recent)-timedelta(days=10)).isoformat()
+        self.bridge.messages=[message(sent=recent),message('old','old@example.test',sent=old)]
+        run=self.call('sync')
+        scope=run['scopes'][0]
+        self.assertEqual(parse_time(scope['until_at'])-parse_time(scope['since_at']),timedelta(days=3))
+        self.assertEqual(self.call('stats')['messages'],1)
+        # Later syncs remain incremental; changing the initial window does not
+        # rewind checkpoints or silently restart an existing run.
+        config['initial_days']=1;self.config_path.write_text(json.dumps(config))
+        later=self.call('sync')
+        self.assertEqual(parse_time(later['scopes'][0]['since_at']),parse_time(scope['until_at'])-timedelta(hours=config['overlap_hours']))
+        with self.assertRaises(TriageError) as error:self.call('sync',run_id=run['run']['id'])
+        self.assertEqual(error.exception.code,'CONFLICT')
+
     def test_bidirectional_intake_and_thread_grouping(self):
         c, run = self.setup_context()
         self.assertEqual(self.call('stats')['threads'], 1)
