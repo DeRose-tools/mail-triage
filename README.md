@@ -1,4 +1,4 @@
-# mail-triage 2.2
+# mail-triage 2.3
 
 Local email triage and persistent conversation memory for **any LLM**: Claude, GPT or a local model. Apple Bridges reads Mail; the connected model interprets messages and writes an attributed analysis. This project has no embedded model, vendor SDK or API key.
 
@@ -36,11 +36,34 @@ share the archive and inherit their current model. No global skills are installe
 Existing app users can rerun the new setup with the same accounts/client choices;
 personal data/profile are preserved and edited managed files require reconciliation.
 
-Releases also include `Mail-Triage-Skill-2.2.1.zip` for manual installation. Extract
+Releases also include `Mail-Triage-Skill-2.3.0.zip` for manual installation. Extract
 its `mail-triage` folder into one of the project skill directories above. Manual
 skill installation assumes the Mail Triage MCP connection and workspace instructions
 already exist; use the app for complete setup. The skill is for local Claude Code
 and Codex sessions, including their desktop apps, rather than a web Project upload.
+
+## Local HTML report
+
+After setup, reopen **Mail Triage.app** and choose **Open report**. You can also use
+**Open local report** at the end of setup, ask Claude Code/Codex to generate a
+report via `triage_report`, or run `python3 triage.py report --open-browser`.
+The packaged engine also supports `mail-triage-engine report` (`--no-browser`
+generates the file without opening it).
+
+The report is saved privately at `data/reports/mail-triage.html` beside the archive.
+In an installed workspace this is
+`~/Library/Application Support/MailTriage/Workspace/data/reports/mail-triage.html`.
+It groups saved conversations by priority, separates unanalyzed conversations,
+and shows summaries, open/completed actions, owners/deadlines, model attribution
+and stale/incomplete-context flags. Search and status/review filters work offline;
+Print / PDF uses the browser's print dialog. Actions are read-only in the report.
+
+This is a snapshot of the saved archive, including previously imported threads.
+It never syncs Mail, runs a model or uploads data. Reopen from the app or regenerate
+after analysis; refreshing the already-open HTML alone does not regenerate it.
+Empty or partial runs are clearly labeled. Email/model text is escaped, the report
+loads no external assets, and the HTML is written with user-only permissions. The
+file still contains private summaries: keep it local.
 
 ## What changed
 
@@ -100,7 +123,7 @@ Run `python3 /absolute/path/mail-triage/triage_mcp.py` as a local stdio server. 
 }
 ```
 
-Use the actual Python executable and repository path; restart/reconnect your client after registering. Client configuration formats differ (for example TOML in Codex). Keep Apple Bridges connected to review/open managed drafts. The triage server exposes 27 tools with read-only annotations for archive reads and explicit operations for local writes. It does not configure clients or schedules automatically.
+Use the actual Python executable and repository path; restart/reconnect your client after registering. Client configuration formats differ (for example TOML in Codex). Keep Apple Bridges connected to review/open managed drafts. The triage server exposes 28 tools with read-only annotations for archive reads and explicit operations for local writes. It does not configure clients or schedules automatically.
 
 Read [AGENTS.md](AGENTS.md) for the provider-neutral runtime workflow and [docs/workflow.md](docs/workflow.md) for analysis payloads, limits and draft/publication recovery. `CLAUDE.md` is a compatibility entry point to that same workflow.
 
@@ -120,7 +143,7 @@ python3 triage.py snapshot
 
 `sync` discovers metadata; **the connected LLM** must refresh pending threads, read their saved context and save an analysis. It does not silently call Claude/GPT. Local action entries are not native Reminders or Calendar events. Draft creation is explicit, never scheduled, and never sends email.
 
-Legacy `add`, `seen`, `set-status` and `export --legacy` remain available. Legacy add is validated and creates a partial analysis requiring refresh; use `set-state` for explicit status corrections. The dashboard lives outside this repository. A snapshot only prepares its data file: upload with the host's artifact tools and acknowledge the actual outcome. Existing Markdown configurations use the legacy array format; new JSON configurations default to the v2 envelope. Neither workflow rewrites an existing dashboard page automatically.
+Legacy `add`, `seen`, `set-status` and `export --legacy` remain available. Legacy add is validated and creates a partial analysis requiring refresh; use `set-state` for explicit status corrections. The optional published dashboard lives outside this repository; the included local HTML report is separate. A JSON snapshot only prepares its data file: upload with the host's artifact tools and acknowledge the actual outcome. Existing Markdown configurations use the legacy array format; new JSON configurations default to the v2 envelope. Neither workflow rewrites an existing dashboard page automatically.
 
 ## Privacy and verification
 

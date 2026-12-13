@@ -44,13 +44,15 @@ def main(argv=None):
             if len(arches)>1: run(['lipo','-create',*[tmp/(base+'-'+a) for a in arches],'-output',target])
             else: shutil.copy2(tmp/(base+'-'+arches[0]),target)
         plist = {'CFBundleIdentifier':'org.mailtriage.desktop','CFBundleName':'Mail Triage','CFBundleDisplayName':'Mail Triage',
-                 'CFBundleExecutable':'MailTriage','CFBundlePackageType':'APPL','CFBundleShortVersionString':'2.2.1','CFBundleVersion':'221',
+                 'CFBundleExecutable':'MailTriage','CFBundlePackageType':'APPL','CFBundleShortVersionString':'2.3.0','CFBundleVersion':'230',
                  'LSMinimumSystemVersion':'14.0','LSUIElement':True,'NSAppleEventsUsageDescription':'Mail Triage reads your selected Mail accounts to build conversation context. It never sends mail automatically.'}
         (contents/'Info.plist').write_bytes(plistlib.dumps(plist))
         run([sys.executable,'-m','PyInstaller','--noconfirm','--clean','--onedir','--name','mail-triage-engine',
              '--target-arch',args.arch,'--distpath',tmp/'dist','--workpath',tmp/'work','--specpath',tmp,
              '--paths',ROOT,'--add-data',str(ROOT/'mail_triage/schema.sql')+':mail_triage',
              '--add-data',str(ROOT/'assets/setup.html')+':assets',
+             '--add-data',str(ROOT/'assets/report.html')+':assets',
+             '--add-data',str(ROOT/'assets/report.js')+':assets',
              '--add-data',str(ROOT/'skills/mail-triage')+':skills/mail-triage',ROOT/'triage_entry.py'], env={**os.environ,'PYINSTALLER_CONFIG_DIR':str(tmp/'pyinstaller-cache')})
         shutil.copytree(tmp/'dist/mail-triage-engine',resources/'engine')
         for original, destination in [('LICENSE','MAIL-TRIAGE-LICENSE.txt'),('NOTICE','MAIL-TRIAGE-NOTICE.txt')]:
@@ -70,10 +72,10 @@ def main(argv=None):
             run(['codesign','--force','--sign',args.sign,'--identifier','org.mailtriage.'+name,path])
         run(['codesign','--force','--deep','--sign',args.sign,app])
         run(['codesign','--verify','--deep','--strict',app])
-    archive = output/('Mail-Triage-2.2.1-macOS-'+args.arch+'.zip')
+    archive = output/('Mail-Triage-2.3.0-macOS-'+args.arch+'.zip')
     run(['ditto','-c','-k','--sequesterRsrc','--keepParent',app,archive])
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-    skill_archive = output/'Mail-Triage-Skill-2.2.1.zip'
+    skill_archive = output/'Mail-Triage-Skill-2.3.0.zip'
     with zipfile.ZipFile(skill_archive, 'w', compression=zipfile.ZIP_DEFLATED) as package:
         for name in ('SKILL.md', 'agents/openai.yaml'):
             package.write(ROOT/'skills/mail-triage'/name, 'mail-triage/'+name)
@@ -81,7 +83,7 @@ def main(argv=None):
             package.write(ROOT/name, 'mail-triage/'+name)
     skill_digest = hashlib.sha256(skill_archive.read_bytes()).hexdigest()
     (output/'SHA256SUMS.txt').write_text(digest+'  '+archive.name+'\n'+skill_digest+'  '+skill_archive.name+'\n')
-    (output/'READ-ME-FIRST.txt').write_text('MAIL TRIAGE 2.2\n\n1. Extract the ZIP and open Mail Triage.app.\n2. If macOS blocks this local, non-notarized build, review it and use System Settings > Privacy & Security > Open Anyway.\n3. Find your accounts, select Claude Code and/or Codex, then create the workspace.\n4. Open a LOCAL project in your signed-in client and approve project trust/MCP once.\n5. Use /mail-triage in Claude Code or $mail-triage in Codex, or the start request shown by setup.\n\nThe app installs itself under ~/Applications and keeps private data in ~/Library/Application Support/MailTriage/Workspace.\nRuntime and Mail bridge are included; Python, Xcode and Git are not needed on the recipient Mac.\nThis build is '+args.arch+' for macOS 14+. It is '+('ad-hoc signed, not notarized. A trusted public release requires Developer ID signing and notarization.' if args.sign=='-' else 'signed; notarization must be performed separately before a public release.')+'\nNo email/configuration/database from the build machine is included.\nNo mail is analyzed until requested in your AI client. No automatic sending, deletion, scheduling or publication.\n')
+    (output/'READ-ME-FIRST.txt').write_text('MAIL TRIAGE 2.3\n\n1. Extract the ZIP and open Mail Triage.app.\n2. If macOS blocks this local, non-notarized build, review it and use System Settings > Privacy & Security > Open Anyway.\n3. Find your accounts, select Claude Code and/or Codex, then create the workspace.\n4. Open a LOCAL project in your signed-in client and approve project trust/MCP once.\n5. Use /mail-triage in Claude Code or $mail-triage in Codex, or the start request shown by setup.\n\nThe app installs itself under ~/Applications and keeps private data in ~/Library/Application Support/MailTriage/Workspace.\nRuntime and Mail bridge are included; Python, Xcode and Git are not needed on the recipient Mac.\nThis build is '+args.arch+' for macOS 14+. It is '+('ad-hoc signed, not notarized. A trusted public release requires Developer ID signing and notarization.' if args.sign=='-' else 'signed; notarization must be performed separately before a public release.')+'\nAfter setup, reopen Mail Triage.app and choose Open report for the local HTML dashboard of saved summaries/actions. Reopen it after analysis to regenerate it. This does not read new mail or upload anything.\nNo email/configuration/database from the build machine is included.\nNo mail is analyzed until requested in your AI client. No automatic sending, deletion, scheduling or publication.\n')
     print(json.dumps({'app':str(app),'archive':str(archive),'sha256':digest,'skill_archive':str(skill_archive),'skill_sha256':skill_digest,'architecture':args.arch}))
 
 

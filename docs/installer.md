@@ -2,7 +2,7 @@
 
 Mail Triage.app is a standard macOS app bundle distributed in a ZIP. It is not a
 system .pkg installer and does not embed an LLM. A small native Swift/Cocoa
-launcher starts the included engine in setup mode and opens a local browser UI.
+launcher starts the included engine. On first use it opens setup; when a workspace is configured it offers Open report, Setup or Cancel.
 
 ## Components
 
@@ -36,7 +36,7 @@ launcher starts the included engine in setup mode and opens a local browser UI.
 
 ## Installed files
 
-The app bundle contains executables, Python runtime, HTML resources and license
+The app bundle contains executables, Python runtime, setup/report HTML and JavaScript resources and license
 notices. The personal workspace contains AGENTS.md/CLAUDE.md, START-HERE.md,
 configuration.json, a profile, .mcp.json for Claude Code, .codex/config.toml and
 worker definitions for both clients. It also installs the portable Mail Triage skill
@@ -90,3 +90,18 @@ Changing the setting does not remove existing archive/backlog or narrow an ongoi
 run. Stop ongoing client work before reconfiguring; a changed configuration requires
 a new run rather than resuming the old one. No checkpoint reset or email deletion
 is performed by setup.
+
+## Open the local report
+
+Reopening an installed/configured app offers **Open report**, **Setup**, or Cancel.
+Open report runs the engine in `report` mode, renders a fresh archive snapshot to
+`Workspace/data/reports/mail-triage.html`, and opens that file in the default browser.
+It does not run account discovery, sync Mail, invoke a model or upload a snapshot.
+The setup completion page also has **Open local report**. With no saved archive the
+report shows an empty state; ongoing/partial discovery and stale summaries remain
+visible. Reopen/regenerate after analysis; browser reload is not a data refresh.
+
+For an app update, close ongoing client work, open the newly downloaded app and
+choose **Setup** once to copy it to `~/Applications` and update project files.
+Afterward reopen that installed app and choose **Open report**. CLI/MCP report
+commands are also available, with browser opening opt-in for those tools.

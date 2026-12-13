@@ -143,6 +143,10 @@ class Application:
             return {"ok": True, "rules_version": version, "rules": rows}
         if operation == "save-rule":
             keys(args, {"rule"}, {"rule"}); return db.save_rule(args["rule"])
+        if operation == 'report':
+            keys(args, {'open_browser'})
+            from .report import generate
+            return generate(db, version, self.config, boolean(args.get('open_browser', False), 'open_browser'))
         if operation == "snapshot":
             keys(args, {"publication_id", "legacy", "allow_partial"})
             for key in ("legacy", "allow_partial"):

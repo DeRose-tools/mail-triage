@@ -5,7 +5,24 @@ guard let resources = app.resourceURL else { exit(1) }
 let engine = resources.appendingPathComponent("engine/mail-triage-engine")
 let process = Process()
 process.executableURL = engine
-process.arguments = ["setup"]
+var mode = "setup"
+let workspace = FileManager.default.homeDirectoryForCurrentUser
+    .appendingPathComponent("Library/Application Support/MailTriage/Workspace")
+if FileManager.default.fileExists(atPath: workspace.appendingPathComponent("configuration.json").path) {
+    NSApplication.shared.activate(ignoringOtherApps: true)
+    let choice = NSAlert()
+    choice.messageText = "Mail Triage"
+    choice.informativeText = "Open a fresh local report of saved summaries and actions, or change your setup. Opening a report does not read new email."
+    choice.addButton(withTitle: "Open report")
+    choice.addButton(withTitle: "Setup")
+    choice.addButton(withTitle: "Cancel")
+    switch choice.runModal() {
+    case .alertFirstButtonReturn: mode = "report"
+    case .alertSecondButtonReturn: mode = "setup"
+    default: exit(0)
+    }
+}
+process.arguments = [mode]
 process.standardOutput = FileHandle.nullDevice
 let errors = Pipe()
 process.standardError = errors
@@ -15,7 +32,7 @@ do {
     if process.terminationStatus != 0 {
         let detail = String(data: errors.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
         let alert = NSAlert()
-        alert.messageText = "Mail Triage setup could not start"
+        alert.messageText = "Mail Triage could not start"
         alert.informativeText = String(detail.suffix(3000))
         alert.runModal()
     }

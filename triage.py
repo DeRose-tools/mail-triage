@@ -47,6 +47,7 @@ def parser():
     for name in ("save-analysis", "set-action"):
         sub = commands.add_parser(name); sub.add_argument("thread_id", nargs="?"); sub.add_argument("--request")
     sub = commands.add_parser("add-note"); sub.add_argument("thread_id", nargs="?"); sub.add_argument("--body"); sub.add_argument("--origin", choices=("user", "model")); sub.add_argument("--provider"); sub.add_argument("--model"); sub.add_argument("--client-key"); sub.add_argument("--request")
+    sub = commands.add_parser("report"); sub.add_argument("--open-browser", action="store_true", default=None); sub.add_argument("--request")
     sub = commands.add_parser("snapshot"); sub.add_argument("--publication-id"); sub.add_argument("--legacy", action="store_true", default=None); sub.add_argument("--allow-partial", action="store_true", default=None); sub.add_argument("--request")
     sub = commands.add_parser("publication"); sub.add_argument("publication_id", nargs="?"); sub.add_argument("--content-hash"); sub.add_argument("--state", choices=("published", "failed")); sub.add_argument("--reference"); sub.add_argument("--error"); sub.add_argument("--request")
     sub = commands.add_parser("reply-draft"); sub.add_argument("thread_id", nargs="?"); sub.add_argument("--body"); sub.add_argument("--expected-revision", type=int); sub.add_argument("--reply-all", action="store_true", default=None); sub.add_argument("--client-key"); sub.add_argument("--request")

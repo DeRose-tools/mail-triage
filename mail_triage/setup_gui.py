@@ -113,6 +113,13 @@ def make_server(wizard, port=0):
                 args = json.loads(self.rfile.read(int(length)))
                 if self.path == '/api/inventory': result = wizard.inventory_read()
                 elif self.path == '/api/install': result = wizard.install(args)
+                elif self.path == '/api/report':
+                    from .api import Application
+                    workspace = wizard.home/'Library/Application Support/MailTriage/Workspace'
+                    require((workspace/'setup-state.json').is_file(), 'Finish setup first.')
+                    app = Application(root=workspace, config_path=workspace/'configuration.json', db_path=workspace/'data/mail.db')
+                    try: result = app.call('report', {'open_browser': True})
+                    finally: app.close()
                 elif self.path == '/api/launch':
                     require(wizard.result is not None, 'Finish setup first.')
                     require(args.get('client') in wizard.result['clients'], 'This client was not selected during setup.')

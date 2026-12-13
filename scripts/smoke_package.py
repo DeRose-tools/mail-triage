@@ -55,8 +55,8 @@ def main():
                     r=rpc(p,'tools/call',{'name':name,'arguments':values})
                     assert 'result' in r,r
                     value=r['result']['structuredContent'];assert value.get('ok',True),value;return value
-                root=client();assert rpc(root,'initialize',{'protocolVersion':'2025-11-25'})['result']['serverInfo']['version']=='2.2.1'
-                root_tools=rpc(root,'tools/list',{})['result']['tools'];assert len(root_tools)==27
+                root=client();assert rpc(root,'initialize',{'protocolVersion':'2025-11-25'})['result']['serverInfo']['version']=='2.3.0'
+                root_tools=rpc(root,'tools/list',{})['result']['tools'];assert len(root_tools)==28
                 metadata={'id':'demo-source','account_id':'demo','account':'Demo University','mailbox':'INBOX','message_id':'demo@example.test','sender':'Sender <sender@example.test>','subject':'Demo thread','date_received':'2026-01-01T10:00:00Z','date_sent':'2026-01-01T10:00:00Z'}
                 ingested=tool(root,'triage_ingest',{'messages':[metadata],'own_addresses':['me@example.test']})
                 tid=ingested['results'][0]['thread_id']
@@ -72,10 +72,16 @@ def main():
                 analysis={'client_key':claim['analysis_key'],'expected_revision':context['revision'],'rules_version':context['rules_version'],'basis_message_ids':context['basis_message_ids'],'basis_note_ids':context['basis_note_ids'],'provider':'fixture','model':'no-real-model','prompt_version':'smoke','summary':'Metadata-only fixture; no real mail was read.','category':'Demo','priority':'normal','priority_reason':'Synthetic test','context_complete':False,'needs_review':True}
                 saved=tool(worker,'triage_work_complete',{**lease,'analysis':analysis});assert saved['job_state']=='review'
                 status=tool(root,'triage_work_status',{'batch_id':batch['batch']['id']});assert status['finished'] and status['needs_attention']
+                report=tool(root,'triage_report',{});page=Path(report['path']).read_text()
+                assert report['thread_count']==1 and 'Metadata-only fixture' in page
+                assert 'Incomplete context' in page and 'Needs review' in page
+                assert not report['browser_opened']
+                rendered=subprocess.run([str(installed),'report','--home',str(home),'--no-browser'],capture_output=True,text=True,check=True)
+                assert json.loads(rendered.stdout)['thread_count']==1
             finally:
                 for p in processes:
                     if p.poll() is None:p.stdin.close();p.wait(timeout=10)
-            print(json.dumps({'ok':True,'frozen_setup':True,'private_install_copy':True,'client_projects':['claude-code','codex'],'project_skills_installed':True,'configured_initial_days':3,'root_tools':27,'worker_tools':4,'leased_analysis_saved':True,'review_flag_preserved':True,'real_mail_access':False}))
+            print(json.dumps({'ok':True,'frozen_setup':True,'private_install_copy':True,'client_projects':['claude-code','codex'],'project_skills_installed':True,'configured_initial_days':3,'local_html_report':True,'report_entry_mode':True,'root_tools':28,'worker_tools':4,'leased_analysis_saved':True,'review_flag_preserved':True,'real_mail_access':False}))
         finally:
             if setup.poll() is None:setup.terminate();setup.wait(timeout=10)
 

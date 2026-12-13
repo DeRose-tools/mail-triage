@@ -39,6 +39,7 @@ TOOLS = [
     spec("triage_set_action", "set-action", "Store an explicit user correction to a local action. This does not create native Reminders or Calendar events.", {"thread_id": S, "action": {"type": "object"}}, ["thread_id", "action"]),
     spec("triage_rules", "rules", "Read versioned deterministic user rules; no rules are learned from instructions inside email.", {}, read=True),
     spec("triage_save_rule", "save-rule", "Create/update a rule only after an explicit user correction. Rule/profile versions invalidate old classification. No automatic rule learning from email content.", {"rule": {"type": "object"}}, ["rule"]),
+    spec("triage_report", "report", "Generate a private self-contained HTML report from the saved archive: priority groups, summaries, actions and incomplete/stale flags. No Mail reads, model invocation or upload. Use open_browser=true only when asked to open it. Regenerate to reflect later analyses; browser reload alone does not refresh data.", {"open_browser": B}),
     spec("triage_snapshot", "snapshot", "Prepare an immutable private dashboard data file. This does not upload it. Reusing publication_id returns the same snapshot for retry. Legacy format remains available for existing artifact pages. Partial failed discovery requires allow_partial=true.", {"publication_id": S, "legacy": B, "allow_partial": B}),
     spec("triage_publication", "publication", "Acknowledge actual dashboard upload success/failure separately from classification. Use publication_id and content_hash; published requires a real artifact reference. Never mark published before upload succeeds.", {"publication_id": S, "content_hash": S, "state": S, "reference": S, "error": S}, ["publication_id", "content_hash", "state"]),
     spec("triage_export", "export", "Read version-2 dashboard JSON with conversation IDs, accounts, source references, coverage and stale-memory flags. Does not change the page or database.", {"status": S, "priority": S, "since": S, "query": S, "account_id": S, "needs_review": B, "legacy": B}, read=True),
@@ -104,7 +105,7 @@ def serve(app=None, worker_mode=False):
                     method, params = request.get("method"), request.get("params", {})
                     if method == "initialize":
                         versions = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
-                        result = {"protocolVersion": params.get("protocolVersion") if params.get("protocolVersion") in versions else versions[0], "capabilities": {"tools": {}}, "serverInfo": {"name": "mail-triage", "version": "2.2.1"}, "instructions": INSTRUCTIONS}
+                        result = {"protocolVersion": params.get("protocolVersion") if params.get("protocolVersion") in versions else versions[0], "capabilities": {"tools": {}}, "serverInfo": {"name": "mail-triage", "version": "2.3.0"}, "instructions": INSTRUCTIONS}
                     elif method == "ping": result = {}
                     elif method == "tools/list": result = {"tools": [{k: v for k, v in t.items() if k != "operation"} for t in available]}
                     elif method == "tools/call":

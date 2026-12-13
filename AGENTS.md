@@ -32,3 +32,10 @@ Never use generic send commands or --force as a draft substitute. If draft creat
 ## Multi-agent runtime extension
 
 For user-requested mail triage, follow docs/orchestration.md. Use work-prepare/claim and delegate one leased thread per mail_thread_worker when supported; the same leased jobs can run sequentially otherwise. Keep bodies out of the parent context. These are runtime instructions, not authorization to spawn development agents while editing this repository.
+
+## Local report
+
+On request, use `triage_report` for a local HTML snapshot of saved summaries/actions.
+Set open_browser=true only when asked to open it. This is separate from online
+publication and reads no new Mail. Regenerate after analysis; an old browser tab is
+a static snapshot. Report incomplete/stale data honestly and keep the HTML private.

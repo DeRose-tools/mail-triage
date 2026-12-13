@@ -60,6 +60,10 @@ class SetupTests(unittest.TestCase):
         self.assertTrue(result['ok']);self.assertTrue(Path(result['workspace']).is_dir())
         self.assertEqual(result['initial_days'],3)
         self.assertEqual(json.loads((Path(result['workspace'])/'configuration.json').read_text())['initial_days'],3)
+        with patch('mail_triage.report.webbrowser.open',return_value=True):
+            report=json.loads(urllib.request.urlopen(urllib.request.Request(url+'/api/report',data=b'{}',headers=headers),timeout=2).read())
+        self.assertTrue(report['browser_opened']);self.assertEqual(report['thread_count'],0)
+        self.assertTrue(Path(report['path']).is_file())
 
     def test_generated_paths_are_quoted_and_worker_inherits_model(self):
         files=project_files(self.home/'Folder "quoted"','/Applications/Some App/engine',['mcp'],'/path with spaces/mail-bridge',['codex','claude-code'])

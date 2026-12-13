@@ -4,7 +4,7 @@ The CLI and MCP tools share `mail_triage.api.Application`. MCP tools are prefixe
 
 ## Full thread context
 
-`sync` discovers metadata in all configured intake folders, including Sent. Its first run defaults to the last 30 days. `sync --since 2020-01-01` explicitly backfills older mail. Later runs use checkpoint minus overlap; failed scopes restart at offset zero, with idempotent ingestion. A changed scope requires a new run. Mail's live offsets can change while syncing; overlap reduces this risk, while scan errors/limits prevent checkpoint advance. It is not a transactional Mail snapshot.
+`sync` discovers metadata in all configured intake folders, including Sent. Its first run uses the initial_days chosen in setup (default 30). `sync --since 2020-01-01` explicitly backfills older mail. Later runs use checkpoint minus overlap; failed scopes restart at offset zero, with idempotent ingestion. A changed scope requires a new run. Mail's live offsets can change while syncing; overlap reduces this risk, while scan errors/limits prevent checkpoint advance. It is not a transactional Mail snapshot.
 
 `refresh-thread` follows Message-ID/References/In-Reply-To links across configured context folders and accounts. It can recover older parents outside the intake date window. Same subject alone never groups messages. RFC copies share an internal message UUID and retain separate account/folder locators; conflicting RFC metadata is retained and flagged for review.
 
@@ -78,3 +78,19 @@ Failed/partial discovery requires explicit allow_partial=true for a new snapshot
 Initialization backs up SQLite before changing v1 tables. The migration and original-table rename happen in one transaction. Invalid rows are retained with migration_issues; inspect the migration report and resolve them explicitly. Old rows may lack reliable RFC headers; their memory is kept with legacy provenance and flagged stale. A real message with a matching legacy RFC identifier adopts its original summary/thread. Synthetic old keys may leave separate historical records until reconciled.
 
 Stop all clients before rollback, keep a copy of the v2 database for recovery, then restore the migration backup and use the matching old code. Migration backup creation is automatic; it is not an ongoing backup policy. Retain private backups according to the user's needs. Never commit databases, snapshots, configuration or personal profiles.
+
+## Local HTML report
+
+`triage_report` generates a private HTML snapshot at `data/reports/mail-triage.html`.
+Its optional `open_browser` boolean defaults to false. `python3 triage.py report
+--open-browser` generates and opens it; `triage_entry.py report --no-browser` uses
+the installed workspace without opening it. The app offers Open report after setup.
+
+This is separate from immutable JSON publication snapshots and acknowledgements:
+it does not create a publication or change discovery/analysis state. Each generation
+atomically replaces the local report with current saved archive data. All thread
+pages are included, with urgent/important/normal/low and not-yet-analyzed groups,
+summary/action information, stale/review/coverage flags and discovery status. Search,
+status and review-only filters run entirely in the browser. Actions are read-only.
+No original bodies or working notes are exported. No external resources are fetched;
+untrusted text is escaped and only the bundled hash-authorized script can execute.

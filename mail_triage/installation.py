@@ -72,6 +72,9 @@ same thread. Discovered thread merges can cancel a duplicate assignment.
 Only explicit user requests authorize reply-draft/open-draft or snapshot publication.
 Before a reply, refresh the full incoming/outgoing thread and memory; create a
 native reply draft with expected_revision. The user reviews/sends in Mail.
+On a user request for a local HTML report, call triage_report; it uses only saved
+archive data. Request open_browser=true only when asked to open it. Regenerate after
+analysis to refresh it; do not claim that a static browser tab updates by itself.
 Snapshots are local JSON until the host actually uploads and acknowledges them.
 No sending, deletion/moves, native Calendar/Reminders actions, or schedules are part
 of routine triage. The project is local to this Mac; do not upload its config/data.
@@ -132,7 +135,9 @@ def project_files(workspace, command, arguments, bridge, clients, workers=3):
     files['START-HERE.md'] += ('\n## Installed skill\n\n'
         'In Claude Code: `/mail-triage`. In Codex: `$mail-triage`.\n'
         'You can also ask to review your email in natural language.\n'
-        'The skill uses this project MCP connection and archive; it needs a local session.\n')
+        'The skill uses this project MCP connection and archive; it needs a local session.\n'
+        '\n## Local HTML report\n\nOpen Mail Triage.app and choose Open report, or ask your client to generate/open a local report.\n'
+        'It is a snapshot of saved summaries/actions, not a new mail review. Reopen it to refresh after analysis.\n')
     return files
 
 
