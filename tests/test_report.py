@@ -59,6 +59,36 @@ class ReportTests(unittest.TestCase):
         self.assertNotIn('SECRET WORKING NOTES',page)
         self.assertFalse((self.root/'data/outbox').exists())
 
+    def test_app_data_snapshot_is_private_and_matches_report(self):
+        rows=self.ingest(2);tid=rows[0]['thread_id']
+        self.analyze(tid,reply_guidance='Answer in English',decisions=['Budget approved'],open_questions=['Which date?'])
+        self.app.call('set-action',{'thread_id':tid,'action':{'client_key':'one','title':'Approve proposal','status':'todo','owner':'Edoardo','due':'2026-01-05','time_zone':'Europe/Berlin'}})
+        result=self.app.call('report');path=Path(result['app_data_path'])
+        self.assertEqual(path,Path(result['path']).with_suffix('.json'))
+        self.assertEqual(path.stat().st_mode&0o777,0o600)
+        raw=path.read_text();data=json.loads(raw)
+        self.assertEqual(data['schema'],'mail-triage-app/1');self.assertEqual(data['thread_count'],2)
+        self.assertEqual(data['language'],DEFAULTS['language']);self.assertTrue(data['untrusted_data'])
+        thread=next(t for t in data['threads'] if t['id']==tid)
+        self.assertEqual(thread['priority'],'urgent');self.assertEqual(thread['reply_guidance'],'Answer in English')
+        self.assertEqual(thread['decisions'],['Budget approved']);self.assertEqual(thread['open_questions'],['Which date?'])
+        self.assertTrue(thread['needs_review']);self.assertFalse(thread['context_complete'])
+        action=thread['actions'][0];self.assertEqual(action['title'],'Approve proposal');self.assertTrue(action['id'])
+        other=next(t for t in data['threads'] if t['id']!=tid)
+        self.assertEqual(other['priority'],'unclassified');self.assertFalse(other['analyzed'])
+        self.assertNotIn('SECRET WORKING NOTES',raw);self.assertNotIn('basis',raw)
+        self.assertFalse((self.root/'data/outbox').exists())
+
+    def test_claude_app_page_holds_no_data_and_renders_text_safely(self):
+        page=(ROOT/'assets/claude-app.html').read_text()
+        manifest=page.split('id="claude-artifacts-manifest">',1)[1].split('</script>',1)[0]
+        self.assertEqual(json.loads(manifest)['permissions'],['full-access','menu-bar','shortcuts'])
+        self.assertIn('mail-triage-app/1',page);self.assertIn('data/reports/mail-triage.json',page)
+        for forbidden in ('innerHTML','outerHTML','insertAdjacentHTML','document.write','eval(','new Function','fetch(','childProcess','pty.','shell.'):
+            self.assertNotIn(forbidden,page)
+        parser=Elements();parser.feed(page)
+        self.assertFalse(any(name in ('src','href') for name,value in parser.attributes))
+
     def test_archive_text_cannot_inject_html_or_script(self):
         attack='</script><img src="https://evil.example/x" onerror="alert(1)"><script>alert(2)</script>'
         tid=self.ingest(subject=attack)[0]['thread_id']

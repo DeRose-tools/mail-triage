@@ -58,6 +58,8 @@ private HTML from saved summaries and actions. Set `open_browser=true` only when
 asked to open it. Return its path and mention stale/incomplete data. This is a
 local snapshot, not an upload or a new Mail scan. Regenerate after saving new
 analyses; reloading the existing HTML alone does not update the data.
+The same call refreshes `mail-triage.json`, which the installed Mail Triage Claude
+app (`assets/claude-app.html`) reloads by itself; it never needs republishing.
 
 ## Boundaries
 
