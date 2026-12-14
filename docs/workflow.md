@@ -94,3 +94,13 @@ summary/action information, stale/review/coverage flags and discovery status. Se
 status and review-only filters run entirely in the browser. Actions are read-only.
 No original bodies or working notes are exported. No external resources are fetched;
 untrusted text is escaped and only the bundled hash-authorized script can execute.
+
+The same generation writes `data/reports/mail-triage.json` (schema
+`mail-triage-app/1`, mode 0600) from the same atomic snapshot, and the result carries
+its path as `app_data_path`. It adds each analysis's decisions, open questions and
+reply guidance, keeps working notes/evidence/bodies out, and gives actions their
+stable IDs. `assets/claude-app.html` (an installable Claude artifact using the
+`desktop` and `sample` capabilities) reads it and keeps checklist ticks in
+`mail-triage-app-state.json` beside it. Ticks are a local overlay: they never write
+the archive, so an action the user wants closed for every client still goes through
+`triage_set_action`.

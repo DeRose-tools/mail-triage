@@ -65,6 +65,36 @@ Empty or partial runs are clearly labeled. Email/model text is escaped, the repo
 loads no external assets, and the HTML is written with user-only permissions. The
 file still contains private summaries: keep it local.
 
+## Claude desktop app (menu bar)
+
+Every report generation also writes `data/reports/mail-triage.json`, a private
+(user-only) machine-readable copy of the same snapshot: priorities, summaries,
+decisions, open questions, reply guidance and actions with their stable IDs. Working
+notes, evidence and original bodies are not included.
+
+`assets/claude-app.html` is an installable Claude app built on that file. It holds no
+mail data itself. Publish it once as a Claude artifact (for example ask Claude Code:
+"publish assets/claude-app.html as an artifact with the desktop and sample
+capabilities"), then choose **Install as app** in the Claude desktop app. Installed,
+it:
+
+- reads `~/Library/Application Support/MailTriage/Workspace/data/reports/mail-triage.json`
+  (the path can be changed in Settings) and reloads by itself when a new report is
+  generated, so it never needs republishing;
+- lists open to-dos by priority with checkboxes. Ticks are saved beside the report in
+  `mail-triage-app-state.json`, keyed by action ID, and survive regeneration; the
+  archive is not changed (use `triage_set_action` for that);
+- puts a menu bar item with the count of urgent/important to-dos, a Dock badge and
+  the global shortcut Option+Shift+M;
+- lets you ask Claude about one conversation (recap, suggested reply, next step).
+  Claude receives only that conversation's saved memory, never bodies; answers are
+  text to copy. It cannot create drafts or send.
+
+On first launch the app asks for file access (`full-access`), menu bar and shortcut
+permissions; it reads only the report file and writes only its state file. In a
+browser or before installing, it can open `mail-triage.json` through a file picker
+instead. The analysis itself still runs in Claude Code/Codex on the Mac.
+
 ## What changed
 
 1. Structured Apple Bridges integration: stable locators, RFC headers, scoped search and native reply drafts.

@@ -39,3 +39,6 @@ On request, use `triage_report` for a local HTML snapshot of saved summaries/act
 Set open_browser=true only when asked to open it. This is separate from online
 publication and reads no new Mail. Regenerate after analysis; an old browser tab is
 a static snapshot. Report incomplete/stale data honestly and keep the HTML private.
+The same call writes `mail-triage.json` for the installable Claude app
+(`assets/claude-app.html`). Publish that page only on request; it contains no mail
+data. Never publish an artifact that embeds report data without the user's explicit ok.

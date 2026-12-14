@@ -2,6 +2,7 @@
 import base64
 import hashlib
 from html import escape
+import json
 from pathlib import Path
 from string import Template
 import sys
@@ -9,6 +10,7 @@ import webbrowser
 from .common import PRIORITIES, boolean, parse_time
 from .installation import private_write
 from .publishing import export_data
+from .queries import latest_analysis
 
 LABELS = {'urgent': 'Urgent', 'important': 'Important', 'normal': 'Normal',
           'low': 'Low priority', 'unclassified': 'Not yet analyzed'}
@@ -82,19 +84,56 @@ def render(data):
         review=data['coverage']['needs_review'], urgent=len(groups['urgent']), navigation=''.join(links), warning=warning, sections=''.join(sections))
 
 
+APP_SCHEMA = 'mail-triage-app/1'
+
+
+def app_data(db, rules_version, data, language):
+    """Read model for the installable Claude app: saved archive memory only.
+
+    Working notes, evidence and original bodies are never exported. Thread and action
+    IDs are stable so the app can keep its own checklist state between reports."""
+    threads = []
+    for row in data['threads']:
+        analysis = latest_analysis(db, row['id'], rules_version) if row['analysis_id'] else None
+        group = row['priority'] if row['analysis_id'] or row.get('priority_source') == 'user' else 'unclassified'
+        threads.append({
+            'id': row['id'], 'subject': row['subject'] or '', 'priority': group, 'status': row['status'],
+            'category': row.get('category') or '', 'summary': row['summary'] or '',
+            'priority_reason': row['priority_reason'] or '',
+            'decisions': analysis['decisions'] if analysis else [],
+            'open_questions': analysis['questions'] if analysis else [],
+            'reply_guidance': analysis['reply_guidance'] if analysis else '',
+            'accounts': row['accounts'], 'last_activity': row['last_activity'], 'date': row['date'], 'time': row['time'],
+            'message_count': row['message_count'], 'latest_correspondent': row['from_name'],
+            'latest_direction': row['latest_direction'], 'needs_review': bool(row['needs_review']),
+            'memory_stale': bool(row['memory_stale']), 'context_complete': row['coverage'].get('complete') is True,
+            'analyzed': bool(row['analysis_id']), 'provider': row.get('provider'), 'model': row.get('model'),
+            'actions': [{key: action.get(key) for key in ('id', 'title', 'status', 'owner', 'due', 'due_kind', 'time_zone')}
+                        for action in row['actions']]})
+    run = data.get('last_run')
+    return {'schema': APP_SCHEMA, 'generated_at': data['generated_at'], 'time_zone': data['time_zone'],
+            'language': language, 'last_run': {'status': run['status'], 'errors': len(run.get('errors') or [])} if run else None,
+            'coverage': data['coverage'], 'thread_count': data['thread_count'], 'threads': threads,
+            'untrusted_data': True}
+
+
 def generate(db, rules_version, config, open_browser=False):
     boolean(open_browser, 'open_browser')
     # One consistent snapshot even when workers save analyses concurrently.
     with db.atomic():
         data = export_data(db, rules_version, config)
+        app = app_data(db, rules_version, data, config.get('language', ''))
     page = render(data)
     path = db.path.parent/'reports/mail-triage.html'
     private_write(path, page)
+    # Same snapshot as data for the installable Claude app (assets/claude-app.html).
+    app_path = path.with_suffix('.json')
+    private_write(app_path, json.dumps(app, ensure_ascii=False, indent=1)+'\n')
     opened = False
     if open_browser:
         try: opened = bool(webbrowser.open(path.resolve().as_uri()))
         except OSError: pass
     return {'ok': True, 'path': str(path.resolve()), 'url': path.resolve().as_uri(),
-            'generated_at': data['generated_at'], 'thread_count': data['thread_count'],
+            'app_data_path': str(app_path.resolve()), 'generated_at': data['generated_at'], 'thread_count': data['thread_count'],
             'coverage': data['coverage'], 'browser_opened': opened, 'local_only': True,
             'note': 'Saved archive snapshot. Reopen from the app or regenerate after analysis; browser reload alone does not regenerate it.'}
