@@ -105,7 +105,7 @@ def serve(app=None, worker_mode=False):
                     method, params = request.get("method"), request.get("params", {})
                     if method == "initialize":
                         versions = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
-                        result = {"protocolVersion": params.get("protocolVersion") if params.get("protocolVersion") in versions else versions[0], "capabilities": {"tools": {}}, "serverInfo": {"name": "mail-triage", "version": "2.3.0"}, "instructions": INSTRUCTIONS}
+                        result = {"protocolVersion": params.get("protocolVersion") if params.get("protocolVersion") in versions else versions[0], "capabilities": {"tools": {}}, "serverInfo": {"name": "mail-triage", "version": "2.3.1"}, "instructions": INSTRUCTIONS}
                     elif method == "ping": result = {}
                     elif method == "tools/list": result = {"tools": [{k: v for k, v in t.items() if k != "operation"} for t in available]}
                     elif method == "tools/call":

@@ -36,7 +36,7 @@ share the archive and inherit their current model. No global skills are installe
 Existing app users can rerun the new setup with the same accounts/client choices;
 personal data/profile are preserved and edited managed files require reconciliation.
 
-Releases also include `Mail-Triage-Skill-2.3.0.zip` for manual installation. Extract
+Releases also include `Mail-Triage-Skill-2.3.1.zip` for manual installation. Extract
 its `mail-triage` folder into one of the project skill directories above. Manual
 skill installation assumes the Mail Triage MCP connection and workspace instructions
 already exist; use the app for complete setup. The skill is for local Claude Code
@@ -66,6 +66,13 @@ loads no external assets, and the HTML is written with user-only permissions. Th
 file still contains private summaries: keep it local.
 
 ## Claude desktop app (menu bar)
+
+The macOS installer includes this template and copies it into the personal
+workspace at `assets/claude-app.html`. Releases also provide
+`Mail-Triage-Claude-App-2.3.1.zip` with the template, licenses and instructions.
+This optional companion still needs to be published/installed in Claude explicitly;
+opening the regular Mail Triage app continues to show the local HTML report.
+
 
 Every report generation also writes `data/reports/mail-triage.json`, a private
 (user-only) machine-readable copy of the same snapshot: priorities, summaries,

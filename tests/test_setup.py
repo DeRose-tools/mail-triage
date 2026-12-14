@@ -140,3 +140,13 @@ class SetupTests(unittest.TestCase):
             with self.subTest(value=value):
                 with self.assertRaises(TriageError):self.configure(initial_days=value)
                 self.assertEqual((workspace/'configuration.json').read_bytes(),original)
+
+    def test_setup_includes_companion_template_and_preserves_personal_edits(self):
+        workspace=Path(self.configure()['workspace'])
+        template=workspace/'assets/claude-app.html'
+        self.assertEqual(template.read_bytes(),(Path(__file__).resolve().parents[1]/'assets/claude-app.html').read_bytes())
+        self.assertEqual(template.stat().st_mode&0o777,0o600)
+        template.write_text('Personal companion changes')
+        with self.assertRaises(TriageError) as error:self.configure()
+        self.assertEqual(error.exception.code,'PROJECT_CONFLICT')
+        self.assertEqual(template.read_text(),'Personal companion changes')

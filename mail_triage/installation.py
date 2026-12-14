@@ -126,6 +126,7 @@ def project_files(workspace, command, arguments, bridge, clients, workers=3):
         files['.codex/agents/mail_thread_worker.toml'] = 'name = "mail_thread_worker"\ndescription = "Analyze one leased email conversation and save its memory."\ndeveloper_instructions = '+q(WORKER)+'\n'
     # One portable skill source; discovery locations differ between clients.
     root = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parents[1]))
+    files['assets/claude-app.html'] = (root/'assets/claude-app.html').read_text(encoding='utf-8')
     skill_root = root/'skills/mail-triage'
     for client, destination in [('claude-code', '.claude/skills/mail-triage'),
                                 ('codex', '.agents/skills/mail-triage')]:
@@ -137,7 +138,10 @@ def project_files(workspace, command, arguments, bridge, clients, workers=3):
         'You can also ask to review your email in natural language.\n'
         'The skill uses this project MCP connection and archive; it needs a local session.\n'
         '\n## Local HTML report\n\nOpen Mail Triage.app and choose Open report, or ask your client to generate/open a local report.\n'
-        'It is a snapshot of saved summaries/actions, not a new mail review. Reopen it to refresh after analysis.\n')
+        'It is a snapshot of saved summaries/actions, not a new mail review. Reopen it to refresh after analysis.\n'
+        '\n## Optional Claude companion\n\nThe data-free template is included at assets/claude-app.html.\n'
+        'Publish/install it in Claude only on explicit request. triage_report writes its private JSON data beside the HTML report.\n'
+        'Companion checklist ticks are local to that app and do not update the archive.\n')
     return files
 
 

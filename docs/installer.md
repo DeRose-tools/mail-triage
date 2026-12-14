@@ -105,3 +105,13 @@ For an app update, close ongoing client work, open the newly downloaded app and
 choose **Setup** once to copy it to `~/Applications` and update project files.
 Afterward reopen that installed app and choose **Open report**. CLI/MCP report
 commands are also available, with browser opening opt-in for those tools.
+
+## Claude companion in the rebuilt app
+
+The optional data-free `assets/claude-app.html` template is bundled with the engine
+and copied to the personal workspace during setup. It is also distributed as
+`Mail-Triage-Claude-App-2.3.1.zip` with license notices and installation instructions.
+The report command creates the private `mail-triage.json` required by that companion.
+Setup does not publish an artifact, install a Claude app or grant permissions;
+those steps are explicit and separate. The companion API is regression-tested with
+stubs; its real installed Claude runtime has not yet been tested.
