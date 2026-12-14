@@ -91,7 +91,7 @@ it:
   text to copy. It cannot create drafts or send.
 
 On first launch the app asks for file access (`full-access`), menu bar and shortcut
-permissions; it reads only the report file and writes only its state file. In a
+permissions; this code reads only the configured report file and its state file, and writes only its state file. Full access is a broad computer permission, not a file-scoped sandbox; see [Claude’s permissions documentation](https://support.claude.com/en/articles/18516354-install-an-artifact-as-an-app). In a
 browser or before installing, it can open `mail-triage.json` through a file picker
 instead. The analysis itself still runs in Claude Code/Codex on the Mac.
 

@@ -98,7 +98,7 @@ h2 .dot{width:10px;height:10px;border-radius:50%;background:var(--muted)}
   <section id="settings" class="detail" hidden>
     <h3>Settings</h3>
     <label class="small">Report data file<br><input id="pathInput" type="text" style="width:100%"></label>
-    <p class="small muted">Written by <code>triage_report</code> beside <code>mail-triage.html</code>. Ticks are saved next to it in <code>mail-triage-app-state.json</code>; the archive itself is not changed. Shortcut: Option+Shift+M shows the app.</p>
+    <p class="small muted">Written by <code>triage_report</code> beside <code>mail-triage.html</code>. Ticks are saved next to it in <code>mail-triage-app-state.json</code>; the archive itself is not changed. Ticks stay local to this companion app. Shortcut: Option+Shift+M shows the app.</p>
     <div class="toolbar"><button id="savePath" type="button">Save and reload</button><button id="closeSettings" class="ghost" type="button">Close</button></div>
   </section>
   <div id="app" hidden>
@@ -139,6 +139,7 @@ function h(tag, props, ...kids){
 
 let desktop = null, sample = null, data = null, state = {version:1, actions:{}};
 let dataPath = store.get("mt.path", DEFAULT_PATH), lastMtime = 0, selected = null, view = "todo";
+let stateWrites = Promise.resolve();
 const statePath = () => dataPath.replace(/[^/]*$/, "mail-triage-app-state.json");
 
 function isDone(a){const o = state.actions[a.id]; return o ? o.done : a.status === "done"}
@@ -148,16 +149,21 @@ function fmtTime(iso){try{return new Date(iso).toLocaleString([], {dateStyle:"me
 
 async function readText(path){return desktop.fs.readFile(path, "utf8")}
 async function loadState(){
+  state = {version:1,actions:{}};
   if (desktop?.fs){
-    try{const s=JSON.parse(await readText(statePath())); if(s&&typeof s.actions==="object") state=s}
+    try{const s=JSON.parse(await readText(statePath())); if(s&&s.version===1&&s.actions&&typeof s.actions==="object"&&!Array.isArray(s.actions)) state=s}
     catch(e){if(!String(e.message).startsWith("ENOENT")) console.error(e); state={version:1,actions:{}}}
   } else state = store.get("mt.state", {version:1, actions:{}});
 }
 async function saveState(){
-  if (desktop?.fs){
-    try{await desktop.fs.writeFile(statePath(), JSON.stringify(state, null, 1)+"\n", "utf8")}
-    catch(e){notice("Could not save your ticks: "+e.message)}
-  } else store.set("mt.state", state);
+  // Snapshot at the click, and serialize writes so a slower earlier save cannot
+  // overwrite a newer set of ticks. Capture the path before Settings can change it.
+  const path = statePath(), snapshot = JSON.stringify(state, null, 1)+"\n";
+  stateWrites = stateWrites.catch(() => {}).then(async () => {
+    if (desktop?.fs) await desktop.fs.writeFile(path, snapshot, "utf8");
+    else store.set("mt.state", JSON.parse(snapshot));
+  });
+  try{await stateWrites}catch(e){notice("Could not save your ticks: "+e.message)}
 }
 function accept(json){
   if (!json || json.schema !== "mail-triage-app/1" || !Array.isArray(json.threads)) throw new Error("This file is not a Mail Triage app report (schema mail-triage-app/1). Regenerate it with triage_report.");
@@ -166,8 +172,11 @@ function accept(json){
 async function load(){
   if (!desktop?.fs) return;
   try{
-    const st = await desktop.fs.stat(dataPath); lastMtime = st.mtimeMs;
+    const st = await desktop.fs.stat(dataPath);
+    // Do not reload an older checklist while a click is still being saved.
+    await stateWrites.catch(() => {});
     await loadState(); accept(JSON.parse(await readText(dataPath)));
+    lastMtime = st.mtimeMs; // failed reads must stay eligible for a retry
     $("connect").hidden = true; $("app").hidden = false;
   }catch(e){
     const missing = String(e.message).startsWith("ENOENT");
@@ -175,8 +184,8 @@ async function load(){
   }
 }
 async function poll(){
-  if (!desktop?.fs || !data) return;
-  try{const st = await desktop.fs.stat(dataPath); if (st.mtimeMs !== lastMtime) await load()}catch{}
+  if (!desktop?.fs) return;
+  try{const st = await desktop.fs.stat(dataPath); if (!data || st.mtimeMs !== lastMtime) await load()}catch{}
 }
 
 let noticeList = [];
@@ -354,8 +363,7 @@ async function updateChrome(){
   const open = openActions(); const hot = open.filter(([t]) => t.priority === "urgent" || t.priority === "important").length;
   desktop.app.dock.setBadge(open.length ? String(open.length) : "").catch(() => {});
   try{
-    if ((await desktop.permissions.state("menu-bar")) !== "granted") return;
-    await desktop.tray.set({icon: drawIcon(64, true), title: hot ? String(hot) : "", toolTip: open.length+" open to-dos, "+hot+" urgent or important",
+    if ((await desktop.permissions.state("menu-bar")) === "granted") await desktop.tray.set({icon: drawIcon(64, true), title: hot ? String(hot) : "", toolTip: open.length+" open to-dos, "+hot+" urgent or important",
       menu: [
         {label: "Show Mail Triage", click: () => desktop.window.show()},
         {label: open.length+" open to-dos", enabled: false},
@@ -371,8 +379,13 @@ async function updateChrome(){
 }
 
 async function start(){
-  desktop = await claude.use("desktop");
-  sample = await claude.use("sample");
+  // A plain browser has no Claude bridge. Keep the local file picker usable,
+  // and do not let an unavailable model capability block reading saved reports.
+  const runtime = globalThis.claude;
+  if (runtime?.use){
+    try{desktop = await runtime.use("desktop")}catch{}
+    try{sample = await runtime.use("sample")}catch{}
+  }
   if (!desktop?.fs){
     $("pickWrap").hidden = false;
     const st = await desktop?.install?.state?.().catch(() => "unavailable");
